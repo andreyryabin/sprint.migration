@@ -2,7 +2,7 @@
 
 namespace Sprint\Migration\Fields;
 
-use Sprint\Migration\Helpers\TextHelper;
+use Sprint\Migration\Helpers\ArrayHelper;
 
 class TextareaField extends BuilderField
 {
@@ -26,12 +26,14 @@ class TextareaField extends BuilderField
     {
         return $this->setProp('placeholder', $placeholder);
     }
+
     public function explodeToNumeric(): static
     {
         $this->explode = true;
         $this->numeric = true;
         return $this;
     }
+
     public function explodeToStrings(): static
     {
         $this->explode = true;
@@ -42,7 +44,7 @@ class TextareaField extends BuilderField
     public function decodeValue(mixed $rawValue): mixed
     {
         if ($this->explode) {
-            return (new TextHelper())->explodeValues(
+            return ArrayHelper::explodeValues(
                 $rawValue,
                 $this->separator,
                 $this->numeric,

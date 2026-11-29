@@ -2,7 +2,7 @@
 
 namespace Sprint\Migration\Fields;
 
-use Sprint\Migration\Helpers\TextHelper;
+use Sprint\Migration\Helpers\ArrayHelper;
 
 class CheckboxListField extends SelectField
 {
@@ -11,7 +11,7 @@ class CheckboxListField extends SelectField
         if (is_string($rawValue)) {
             //из консоли приходит строка разделённая пробелами
             //нужно уметь с ней работать
-            $value = (new TextHelper())->explodeValues($rawValue);
+            $value = ArrayHelper::explodeValues($rawValue);
         } else {
             $value = is_array($rawValue) ? $rawValue : [];
         }

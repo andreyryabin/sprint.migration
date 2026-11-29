@@ -96,7 +96,7 @@ class OrderPropertiesHelper extends Helper
 
     protected function prepareProperty(array $item): array
     {
-        $this->unsetKeys($item, ['ID']);
+        ArrayHelper::unsetKeys($item, ['ID']);
 
         return $item;
     }
@@ -238,7 +238,7 @@ class OrderPropertiesHelper extends Helper
 
     protected function preparePropertyVariant(array $item): array
     {
-        $this->unsetKeys($item, ['ID', 'ORDER_PROPS_ID']);
+        ArrayHelper::unsetKeys($item, ['ID', 'ORDER_PROPS_ID']);
 
         return $item;
     }

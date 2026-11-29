@@ -81,7 +81,7 @@ trait IblockSectionTrait
             ],
         );
 
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -400,7 +400,7 @@ trait IblockSectionTrait
                         $section['SECTION_PROPERTY'] = $sectionProperty;
                     }
 
-                    $this->unsetKeys($section, [
+                    ArrayHelper::unsetKeys($section, [
                         'ID',
                         'IBLOCK_SECTION_ID',
                         'LEFT_MARGIN',

@@ -103,7 +103,7 @@ class ForumHelper extends Helper
      */
     public function getForums(array $filter = []): array
     {
-        return $this->fetchAll(
+        return ArrayHelper::fetchAll(
             CForumNew::GetList(
                 [
                     'FORUM_GROUP_ID' => 'ASC',
@@ -240,7 +240,7 @@ class ForumHelper extends Helper
     {
         return array_map(
             fn($groupId) => $this->exportGroupById((int) $groupId),
-            $this->makeNonEmptyArray($groupIds),
+            ArrayHelper::makeNonEmptyArray($groupIds),
         );
     }
 
@@ -271,7 +271,7 @@ class ForumHelper extends Helper
 
         $item = $this->prepareGroupFields($item);
 
-        return $this->export(
+        return ArrayHelper::export(
             $item,
             $this->getDefaultGroup(),
             ['ID', 'PARENT_ID', 'LEFT_MARGIN', 'RIGHT_MARGIN', 'DEPTH_LEVEL'],
@@ -346,7 +346,7 @@ class ForumHelper extends Helper
     {
         return array_map(
             fn($forumId) => $this->exportForumById((int) $forumId),
-            $this->makeNonEmptyArray($forumIds),
+            ArrayHelper::makeNonEmptyArray($forumIds),
         );
     }
 
@@ -385,7 +385,7 @@ class ForumHelper extends Helper
 
         $item = $this->prepareForumFields($item);
 
-        return $this->export(
+        return ArrayHelper::export(
             $item,
             $this->getDefaultForum(),
             [

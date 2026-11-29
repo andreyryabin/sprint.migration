@@ -15,6 +15,11 @@ use Throwable;
 
 class SqlHelper extends Helper
 {
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
+
     /**
      * @throws HelperException
      * @throws SqlQueryException

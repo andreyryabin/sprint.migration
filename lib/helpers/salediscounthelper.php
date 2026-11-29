@@ -149,7 +149,7 @@ class SaleDiscountHelper extends Helper
     {
         return array_map(
             fn($discountId) => $this->exportDiscountById($discountId),
-            $this->makeNonEmptyArray($discountIds),
+            ArrayHelper::makeNonEmptyArray($discountIds),
         );
     }
 
@@ -214,7 +214,7 @@ class SaleDiscountHelper extends Helper
 
         $item = $this->prepareDiscountFields($item);
 
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'CONDITIONS_LIST',
             'ACTIONS_LIST',

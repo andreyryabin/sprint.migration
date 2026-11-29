@@ -111,7 +111,7 @@ abstract class Builder implements RestartableInterface
 
     protected function getHelperManager(): HelperManager
     {
-        return $this->helperManager ??= new HelperManager($this->output);
+        return $this->helperManager ??= new HelperManager($this->output, false);
     }
 
     protected function getExchangeHelpers(): ExchangeHelpers

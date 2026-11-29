@@ -7,6 +7,7 @@ use _CIBElement;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\WriterException;
 use Sprint\Migration\Exchange\WriterTag;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Interfaces\ReaderHelperInterface;
 use Sprint\Migration\Interfaces\WriterHelperInterface;
@@ -208,7 +209,7 @@ class IblockExchangeHelper extends IblockHelper implements ReaderHelperInterface
     protected function writeFieldValueSection(WriterTag $tag, array $field): void
     {
         if (!empty($field['VALUE']) && !empty($field['IBLOCK_ID'])) {
-            foreach ($this->makeNonEmptyArray($field['VALUE']) as $sectionId) {
+            foreach (ArrayHelper::makeNonEmptyArray($field['VALUE']) as $sectionId) {
                 $this->writeValueIblockSection($tag, $field['IBLOCK_ID'], $sectionId);
             }
         }
@@ -283,7 +284,7 @@ class IblockExchangeHelper extends IblockHelper implements ReaderHelperInterface
     protected function writePropertySection(WriterTag $tag, $prop): void
     {
         if (!empty($prop['VALUE']) && !empty($prop['LINK_IBLOCK_ID'])) {
-            foreach ($this->makeNonEmptyArray($prop['VALUE']) as $sectionId) {
+            foreach (ArrayHelper::makeNonEmptyArray($prop['VALUE']) as $sectionId) {
                 $this->writeValueIblockSection($tag, $prop['LINK_IBLOCK_ID'], $sectionId);
             }
         }
@@ -296,7 +297,7 @@ class IblockExchangeHelper extends IblockHelper implements ReaderHelperInterface
     protected function writePropertyElement(WriterTag $tag, $prop): void
     {
         if (!empty($prop['VALUE']) && !empty($prop['LINK_IBLOCK_ID'])) {
-            foreach ($this->makeNonEmptyArray($prop['VALUE']) as $elementId) {
+            foreach (ArrayHelper::makeNonEmptyArray($prop['VALUE']) as $elementId) {
                 $this->writeValueIblockElement($tag, $prop['LINK_IBLOCK_ID'], $elementId);
             }
         }

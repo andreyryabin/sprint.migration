@@ -11,6 +11,7 @@ class HelperRegistry
 
     public function __construct(
         private readonly ?OutputInterface $output = null,
+        private readonly bool $throwOnDisabled = true,
     ) {
         $this->registration();
     }
@@ -48,11 +49,22 @@ class HelperRegistry
     {
         if (is_subclass_of($class, Helper::class)) {
             $ob = new $class();
+            $this->checkDisabled($ob);
             $ob->setOutput($this->output);
             return $ob;
         }
 
         throw new HelperException("Class \"$class\" is not helper");
+    }
+
+    /**
+     * @throws HelperException
+     */
+    protected function checkDisabled(Helper $helper): void
+    {
+        if ($this->throwOnDisabled) {
+            $helper->assertEnabled();
+        }
     }
 
     protected function getClassByCalledName(string $name): string

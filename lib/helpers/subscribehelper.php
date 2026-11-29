@@ -28,7 +28,7 @@ class SubscribeHelper extends Helper
             $filter,
         );
 
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -38,7 +38,7 @@ class SubscribeHelper extends Helper
     {
         return array_map(
             fn($rubricId) => $this->exportRubricById($rubricId),
-            $this->makeNonEmptyArray($rubricIds),
+            ArrayHelper::makeNonEmptyArray($rubricIds),
         );
     }
 
@@ -70,7 +70,7 @@ class SubscribeHelper extends Helper
 
         $item = $this->prepareRubricFields($item);
 
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'LAST_EXECUTED',
         ]);

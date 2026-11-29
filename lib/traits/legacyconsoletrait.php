@@ -2,7 +2,8 @@
 
 namespace Sprint\Migration\Traits;
 
-use Sprint\Migration\Exceptions\BuilderException;
+use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\ConsoleException;
 use Sprint\Migration\Exceptions\MigrationException;
 
@@ -10,7 +11,8 @@ trait LegacyConsoleTrait
 {
 
     /**
-     * @throws BuilderException
+     * @throws BuilderDisabledException
+     * @throws BuilderBrokenException
      * @throws ConsoleException
      * @deprecated
      * @publicApi
@@ -18,11 +20,12 @@ trait LegacyConsoleTrait
     public function commandRun(): void
     {
         $this->output->outWarning('deprecated, use make');
-        $this->executeBuilderByArgs();
+        $this->commandMake();
     }
 
     /**
-     * @throws BuilderException
+     * @throws BuilderDisabledException
+     * @throws BuilderBrokenException
      * @throws ConsoleException
      * @deprecated
      * @publicApi
@@ -30,7 +33,7 @@ trait LegacyConsoleTrait
     public function commandAdd(): void
     {
         $this->output->outWarning('deprecated, use make');
-        $this->executeBuilderByArgs();
+        $this->commandMake();
     }
 
 

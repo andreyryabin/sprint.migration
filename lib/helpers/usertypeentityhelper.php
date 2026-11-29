@@ -11,6 +11,11 @@ use Sprint\Migration\Locale;
 
 class UserTypeEntityHelper extends Helper
 {
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
+
     /**
      * @throws HelperException
      */
@@ -122,7 +127,7 @@ class UserTypeEntityHelper extends Helper
         }
 
         $dbres = CUserTypeEntity::GetList([], $filter);
-        $all = $this->fetchAll($dbres);
+        $all = ArrayHelper::fetchAll($dbres);
 
         if (!empty($entityIds)) {
             $all = array_filter($all, fn($item) => in_array($item['ENTITY_ID'], $entityIds));
@@ -165,7 +170,7 @@ class UserTypeEntityHelper extends Helper
     {
         $obEnum = new CUserFieldEnum();
         $dbres = $obEnum->GetList([], ["USER_FIELD_ID" => $fieldId]);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -396,7 +401,7 @@ class UserTypeEntityHelper extends Helper
      */
     public function updateUserTypeEntity(int $fieldId, array $fields): int
     {
-        $this->unsetKeys($fields, [
+        ArrayHelper::unsetKeys($fields, [
             'ENTITY_ID',
             'FIELD_NAME',
             'MULTIPLE',
@@ -471,7 +476,7 @@ class UserTypeEntityHelper extends Helper
             throw new HelperException($extendedMessage);
         }
 
-        $this->unsetKeys($fields, ['ID', 'TITLE']);
+        ArrayHelper::unsetKeys($fields, ['ID', 'TITLE']);
 
         return $fields;
     }
@@ -642,8 +647,8 @@ class UserTypeEntityHelper extends Helper
             $exportExists = [];
         }
 
-        $this->unsetKeys($exportExists, ['MULTIPLE']);
-        $this->unsetKeys($fields, ['MULTIPLE']);
+        ArrayHelper::unsetKeys($exportExists, ['MULTIPLE']);
+        ArrayHelper::unsetKeys($fields, ['MULTIPLE']);
 
         if ($this->checkDiff($exportExists, $fields)) {
             return $this->updateUserTypeEntity($exists['ID'], $fields);

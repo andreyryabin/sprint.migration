@@ -3,6 +3,7 @@
 namespace Sprint\Migration;
 
 use Sprint\Migration\Helpers\AgentHelper;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\BlogHelper;
 use Sprint\Migration\Helpers\CultureHelper;
 use Sprint\Migration\helpers\DeliveryServiceHelper;
@@ -20,7 +21,6 @@ use Sprint\Migration\Helpers\SiteHelper;
 use Sprint\Migration\Helpers\SqlHelper;
 use Sprint\Migration\Helpers\SubscribeHelper;
 use Sprint\Migration\Helpers\TaskHelper;
-use Sprint\Migration\Helpers\TextHelper;
 use Sprint\Migration\Helpers\UserGroupHelper;
 use Sprint\Migration\Helpers\UserHelper;
 use Sprint\Migration\Helpers\UserOptionsHelper;
@@ -49,8 +49,8 @@ use Sprint\Migration\Helpers\VoteHelper;
  * @method SqlHelper                Sql()
  * @method SubscribeHelper          Subscribe()
  * @method MedialibHelper           Medialib()
- * @method TextHelper               Text()
  * @method OrderPropertiesHelper    OrderProperties()
  * @method CultureHelper            Culture()
+ * @method ArrayHelper            Array()
  */
 class HelperManager extends HelperRegistry {}

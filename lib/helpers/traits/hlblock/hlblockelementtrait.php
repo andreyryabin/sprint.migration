@@ -9,6 +9,7 @@ use Bitrix\Main\ORM\Data\DataManager;
 use Bitrix\Main\ORM\Fields\ExpressionField;
 use Exception;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait HlblockElementTrait
@@ -105,7 +106,8 @@ trait HlblockElementTrait
      */
     public function saveElementWithEqualKeys(string|int $hlblockName, array $fields, array $equalKeys): int
     {
-        $filter = $this->makeEqualFilter($fields, $equalKeys);
+        $this->checkRequiredKeys($fields, $equalKeys);
+        $filter = ArrayHelper::makeEqualFilter($fields, $equalKeys);
 
         $elementId = $this->getElementId($hlblockName, $filter);
 

@@ -12,6 +12,11 @@ use Sprint\Migration\Locale;
 
 class UserGroupHelper extends Helper
 {
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
+
     /**
      * Получает группу пользователей
      * Данные подготовлены для экспорта в миграцию или схему
@@ -65,7 +70,7 @@ class UserGroupHelper extends Helper
 
     protected function prepareExportGroup(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'TIMESTAMP_X',
         ]);

@@ -3,7 +3,8 @@
 namespace Sprint\Migration;
 
 use Sprint\Migration\Builders\BrokenBuilder;
-use Sprint\Migration\Exceptions\BuilderException;
+use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Output\OutputFactory;
@@ -21,7 +22,8 @@ class BuilderManager
     }
 
     /**
-     * @throws BuilderException
+     * @throws BuilderBrokenException
+     * @throws BuilderDisabledException
      */
     public function createBuilder(string $builderName, array $params = []): Builder
     {
@@ -40,31 +42,38 @@ class BuilderManager
         foreach ($this->versionConfig->getBuilders() as $builderName => $builderClass) {
             try {
                 $collection[] = $this->createBuilderByClass($builderClass, $builderName);
-            } catch (BuilderException $e) {
+            } catch (BuilderDisabledException) {
+                //skip disabled builder
+            } catch (BuilderBrokenException $e) {
                 $collection[] = (new BrokenBuilder($this->versionConfig, $builderName, []))
-                    ->setOriginClass($builderClass, $e->getPrevious()->getMessage());
+                    ->setOriginClass($builderClass, $e->getMessage());
             }
         }
         return $collection;
     }
 
     /**
-     * @throws BuilderException
+     * @throws BuilderBrokenException
+     * @throws BuilderDisabledException
      */
     private function createBuilderByClass(string $builderClass, string $builderName, array $params = []): Builder
     {
-        if ($builderClass && class_exists($builderClass) && is_subclass_of($builderClass, Builder::class)) {
-            try {
-                $builder = new $builderClass($this->versionConfig, $builderName, $params);
-                if ($builder->isEnabled()) {
-                    return $builder;
-                }
-            } catch (Throwable $e) {
-                //ошибка в классе
-                throw new BuilderException($e->getMessage(), $e->getCode(), $e);
-            }
+        if (!class_exists($builderClass,) || !is_subclass_of($builderClass, Builder::class)) {
+            throw new BuilderBrokenException("Builder is not a subclass of " . Builder::class);
         }
-        throw new BuilderException(Locale::getMessage('ERR_BUILDER_NOT_FOUND', ['#NAME#' => $builderName]));
+
+        try {
+            $builder = new $builderClass($this->versionConfig, $builderName, $params);
+        } catch (Throwable $e) {
+            //ошибка в классе
+            throw new BuilderBrokenException($e->getMessage(), $e->getCode(), $e);
+        }
+
+        if (!$builder->isEnabled()) {
+            throw new BuilderDisabledException("Builder disabled");
+        }
+
+        return $builder;
     }
 
     /**

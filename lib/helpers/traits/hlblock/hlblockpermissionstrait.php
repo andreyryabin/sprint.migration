@@ -5,6 +5,7 @@ namespace Sprint\Migration\Helpers\Traits\Hlblock;
 use Bitrix\Highloadblock\HighloadBlockRightsTable;
 use Exception;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\TaskHelper;
 
 trait HlblockPermissionsTrait
@@ -22,7 +23,7 @@ trait HlblockPermissionsTrait
             $permission['TASK_ID'] = $taskHelper->getTaskNameById('highloadblock', $permission['TASK_ID']);
             $permission['ACCESS_CODE'] = $taskHelper->transformExtendedGroupCode($permission['ACCESS_CODE']);
 
-            $this->unsetKeys($permission, ['ID', 'HL_ID']);
+            ArrayHelper::unsetKeys($permission, ['ID', 'HL_ID']);
 
             $result[] = $permission;
         }

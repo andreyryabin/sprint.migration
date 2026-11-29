@@ -25,7 +25,7 @@ class FormHelper extends Helper
      */
     public function exportFormById(int $formId): array
     {
-        $form = $this->export(
+        $form = ArrayHelper::export(
             $this->getFormById($formId),
             $this->getDefaultForm(),
             $this->getUnsetKeysForm(),
@@ -102,8 +102,11 @@ class FormHelper extends Helper
 
     protected function exportMenus(int $formId): array
     {
-        $dbres = CForm::GetMenuList(['FORM_ID' => $formId], 'N');
-        return $this->fetchAll($dbres, 'LID', 'MENU');
+        return ArrayHelper::fetchAll(
+            CForm::GetMenuList(['FORM_ID' => $formId], 'N'),
+            'LID',
+            'MENU',
+        );
     }
 
     /**
@@ -136,8 +139,9 @@ class FormHelper extends Helper
         $order = 'asc';
         $isFiltered = null;
 
-        $dbres = CForm::GetList($by, $order, $filter, $isFiltered);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll(
+            CForm::GetList($by, $order, $filter, $isFiltered),
+        );
     }
 
     protected function exportMailTemplates(int $formId): array
@@ -178,7 +182,7 @@ class FormHelper extends Helper
     {
         $this->checkRequiredKeys($form, ['SID']);
 
-        $form = $this->merge($form, $this->getDefaultForm());
+        $form = array_merge($this->getDefaultForm(), $form);
 
         $form['VARNAME'] = $form['SID'];
 
@@ -241,7 +245,7 @@ class FormHelper extends Helper
      */
     private function replaceField(int $formId, int $fieldId, array $field): int
     {
-        $field = $this->merge($field, $this->getDefaultField());
+        $field = array_merge($this->getDefaultField(), $field);
 
         $field['FORM_ID'] = $formId;
         $field['VARNAME'] = $field['SID'];
@@ -249,7 +253,7 @@ class FormHelper extends Helper
         $answers = [];
         if (isset($field['ANSWERS'])) {
             if (is_array($field['ANSWERS'])) {
-                $answers = $this->mergeCollection(
+                $answers = ArrayHelper::mergeCollection(
                     $field['ANSWERS'],
                     $this->getDefaultAnswer(),
                 );
@@ -260,7 +264,7 @@ class FormHelper extends Helper
         $validators = [];
         if (isset($field['VALIDATORS'])) {
             if (is_array($field['VALIDATORS'])) {
-                $validators = $this->mergeCollection(
+                $validators = ArrayHelper::mergeCollection(
                     $field['VALIDATORS'],
                     $this->getDefaultValidator(),
                 );
@@ -365,8 +369,9 @@ class FormHelper extends Helper
         $by = 's_sort';
         $order = 'asc';
 
-        $dbres = CFormAnswer::GetList($fieldId, $by, $order);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll(
+            CFormAnswer::GetList($fieldId, $by, $order),
+        );
     }
 
     /**
@@ -438,8 +443,9 @@ class FormHelper extends Helper
 
     public function getFormFields(int $formId, array $fieldSids = []): array
     {
-        $dbres = CFormField::GetList($formId, 'ALL');
-        $fields = $this->fetchAll($dbres);
+        $fields = ArrayHelper::fetchAll(
+            CFormField::GetList($formId, 'ALL'),
+        );
 
         if (!empty($fieldSids)) {
             $fields = array_filter($fields, function ($item) use ($fieldSids) {
@@ -559,8 +565,9 @@ class FormHelper extends Helper
 
         //жаль что фильтр TITLE_EXACT_MATCH не работает
 
-        $dbres = CFormStatus::GetList($formId, $by, $order);
-        $statuses = $this->fetchAll($dbres);
+        $statuses = ArrayHelper::fetchAll(
+            CFormStatus::GetList($formId, $by, $order),
+        );
 
         foreach ($statuses as $status) {
             if ($status['TITLE'] == $title) {
@@ -575,7 +582,7 @@ class FormHelper extends Helper
      */
     public function updateStatus(int $formId, int $statusId, array $fields): int
     {
-        $fields = $this->merge($this->revertStatus($fields), $this->getDefaultStatus());
+        $fields = array_merge($this->getDefaultStatus(), $this->revertStatus($fields));
 
         $fields['FORM_ID'] = $formId;
 
@@ -642,7 +649,7 @@ class FormHelper extends Helper
      */
     public function addStatus(int $formId, array $fields): int
     {
-        $fields = $this->merge($this->revertStatus($fields), $this->getDefaultStatus());
+        $fields = array_merge($this->getDefaultStatus(), $this->revertStatus($fields));
 
         $fields['FORM_ID'] = $formId;
 
@@ -686,7 +693,7 @@ class FormHelper extends Helper
      */
     public function exportFormStatuses(int $formId): array
     {
-        return $this->exportCollection(
+        return ArrayHelper::exportCollection(
             $this->getFormStatuses($formId),
             $this->getDefaultStatus(),
             $this->getUnsetKeysStatus(),
@@ -706,18 +713,18 @@ class FormHelper extends Helper
     public function exportFormFields(int $formId, array $fieldSids = []): array
     {
         return array_map(function ($field) {
-            $field['ANSWERS'] = $this->exportCollection(
+            $field['ANSWERS'] = ArrayHelper::exportCollection(
                 $this->getFieldAnswers($field['ID']),
                 $this->getDefaultAnswer(),
                 $this->getUnsetKeysAnswer(),
             );
-            $field['VALIDATORS'] = $this->exportCollection(
+            $field['VALIDATORS'] = ArrayHelper::exportCollection(
                 $this->getFieldValidators($field['ID']),
                 $this->getDefaultValidator(),
                 $this->getUnsetKeysValidator(),
             );
 
-            return $this->export(
+            return ArrayHelper::export(
                 $field,
                 $this->getDefaultField(),
                 $this->getUnsetKeysField(),
@@ -740,8 +747,9 @@ class FormHelper extends Helper
         $by = 's_sort';
         $order = 'asc';
 
-        $dbres = CFormValidator::GetList($fieldId, [], $by, $order);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll(
+            CFormValidator::GetList($fieldId, [], $by, $order)
+        );
     }
 
     private function getUnsetKeysValidator(): array

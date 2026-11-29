@@ -7,6 +7,7 @@ use CUserFieldEnum;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\WriterException;
 use Sprint\Migration\Exchange\WriterTag;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\BlogHelper;
 use Sprint\Migration\Interfaces\ReaderHelperInterface;
 use Sprint\Migration\Interfaces\WriterHelperInterface;
@@ -166,7 +167,7 @@ class BlogExchangeHelper extends BlogHelper implements ReaderHelperInterface, Wr
                 return $multiple ? [] : false;
             }
 
-            $values = array_values(array_filter($this->makeNonEmptyArray($value)));
+            $values = ArrayHelper::makeNonEmptyArray($value);
             return $multiple ? $values : ((int) ($values[0] ?? 0) ?: false);
         }
 
@@ -182,7 +183,7 @@ class BlogExchangeHelper extends BlogHelper implements ReaderHelperInterface, Wr
         $enumMap = $this->getUserFieldEnumExportMapForXml((int) $field['ID']);
         $values = [];
 
-        foreach ($this->makeNonEmptyArray($value) as $enumId) {
+        foreach (ArrayHelper::makeNonEmptyArray($value) as $enumId) {
             if (isset($enumMap[(int) $enumId])) {
                 $values[] = $enumMap[(int) $enumId];
             }

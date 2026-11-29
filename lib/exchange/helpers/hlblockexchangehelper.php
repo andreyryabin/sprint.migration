@@ -5,6 +5,7 @@ namespace Sprint\Migration\Exchange\Helpers;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\WriterException;
 use Sprint\Migration\Exchange\WriterTag;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\HlblockHelper;
 use Sprint\Migration\Interfaces\ReaderHelperInterface;
 use Sprint\Migration\Interfaces\WriterHelperInterface;
@@ -333,7 +334,7 @@ class HlblockExchangeHelper extends HlblockHelper implements ReaderHelperInterfa
     {
         $linkedIblockId = $field['SETTINGS']['IBLOCK_ID'] ?? '';
         if (!empty($field['VALUE']) && !empty($linkedIblockId)) {
-            foreach ($this->makeNonEmptyArray($field['VALUE']) as $elementId) {
+            foreach (ArrayHelper::makeNonEmptyArray($field['VALUE']) as $elementId) {
                 (new IblockExchangeHelper())->writeValueIblockElement(
                     $tag,
                     $linkedIblockId,
@@ -351,7 +352,7 @@ class HlblockExchangeHelper extends HlblockHelper implements ReaderHelperInterfa
     {
         $linkedIblockId = $field['SETTINGS']['IBLOCK_ID'] ?? '';
         if (!empty($field['VALUE']) && !empty($linkedIblockId)) {
-            foreach ($this->makeNonEmptyArray($field['VALUE']) as $elementId) {
+            foreach (ArrayHelper::makeNonEmptyArray($field['VALUE']) as $elementId) {
                 (new IblockExchangeHelper())->writeValueIblockSection(
                     $tag,
                     $linkedIblockId,
@@ -369,7 +370,7 @@ class HlblockExchangeHelper extends HlblockHelper implements ReaderHelperInterfa
     {
         $linkedHlblockId = $field['SETTINGS']['HLBLOCK_ID'] ?? '';
         if (!empty($field['VALUE']) && !empty($linkedHlblockId)) {
-            foreach ($this->makeNonEmptyArray($field['VALUE']) as $elementId) {
+            foreach (ArrayHelper::makeNonEmptyArray($field['VALUE']) as $elementId) {
                 $this->writeValueHlblockElement($tag, $linkedHlblockId, $elementId);
             }
         }

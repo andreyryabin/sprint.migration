@@ -23,13 +23,13 @@ class VoteHelper extends Helper
         $order = 'asc';
         $isFiltered = null;
 
-        return $this->fetchAll(CVoteChannel::GetList($by, $order, $filter, $isFiltered));
+        return ArrayHelper::fetchAll(CVoteChannel::GetList($by, $order, $filter, $isFiltered));
     }
 
     public function exportQuestions(int $voteId): array
     {
         return array_map(function ($question) {
-            $question['ANSWERS'] = $this->exportCollection(
+            $question['ANSWERS'] = ArrayHelper::exportCollection(
                 $this->getAnswers((int) $question['ID']),
                 $this->getDefaultAnswer(),
                 [
@@ -38,7 +38,7 @@ class VoteHelper extends Helper
                 ],
             );
 
-            return $this->export(
+            return ArrayHelper::export(
                 $question,
                 $this->getDefaultQuestion(),
                 [
@@ -53,7 +53,7 @@ class VoteHelper extends Helper
     {
         return array_map(
             fn($answer) => $this->filterKeys($answer, $this->getAnswerKeys()),
-            $this->fetchAll(CVoteAnswer::GetList($questionId)),
+            ArrayHelper::fetchAll(CVoteAnswer::GetList($questionId)),
         );
     }
 
@@ -116,7 +116,7 @@ class VoteHelper extends Helper
 
         return array_map(
             fn($question) => $this->filterKeys($question, $this->getQuestionKeys()),
-            $this->fetchAll(CVoteQuestion::GetList($voteId, $by, $order, [], $isFiltered)),
+            ArrayHelper::fetchAll(CVoteQuestion::GetList($voteId, $by, $order, [], $isFiltered)),
         );
     }
 
@@ -144,7 +144,7 @@ class VoteHelper extends Helper
     {
         $this->checkRequiredKeys($channel, ['SYMBOLIC_NAME', 'TITLE', 'SITE']);
 
-        $channel = $this->merge($channel, $this->getDefaultChannel());
+        $channel = array_merge($this->getDefaultChannel(), $channel);
         if (empty($channel['FIRST_SITE_ID']) && !empty($channel['SITE'][0])) {
             $channel['FIRST_SITE_ID'] = $channel['SITE'][0];
         }
@@ -214,7 +214,7 @@ class VoteHelper extends Helper
     protected function updateChannel(int $channelId, array $channel, array $compareChannel): int
     {
         $exists = $this->exportChannelById($channelId);
-        $export = $this->export($compareChannel, $this->getDefaultChannel(), []);
+        $export = ArrayHelper::export($compareChannel, $this->getDefaultChannel(), []);
 
         if ($this->checkDiff($exists, $export)) {
             $newId = (new CVoteChannel())->Update($channelId, $channel);
@@ -238,7 +238,7 @@ class VoteHelper extends Helper
         $channel['SITE'] = $this->exportChannelSites($channelId);
         $channel['GROUP_ID'] = $this->exportChannelPermissions($channelId);
 
-        return $this->export(
+        return ArrayHelper::export(
             $channel,
             $this->getDefaultChannel(),
             [],
@@ -316,7 +316,7 @@ class VoteHelper extends Helper
     {
         $this->checkRequiredKeys($vote, ['DATE_START', 'DATE_END']);
 
-        $vote = $this->merge($vote, $this->getDefaultVote());
+        $vote = array_merge($this->getDefaultVote(), $vote);
         $vote['CHANNEL_ID'] = $channelId;
 
         $voteId = $this->getVoteId($channelId, (string) ($vote['TITLE'] ?? ''), (string) $vote['DATE_START']);
@@ -367,7 +367,7 @@ class VoteHelper extends Helper
         $order = 'asc';
         $isFiltered = null;
 
-        return $this->fetchAll(CVote::GetList($by, $order, $filter, $isFiltered));
+        return ArrayHelper::fetchAll(CVote::GetList($by, $order, $filter, $isFiltered));
     }
 
     /**
@@ -376,7 +376,7 @@ class VoteHelper extends Helper
     protected function updateVote(int $voteId, array $vote): int
     {
         $exists = $this->exportVoteById($voteId);
-        $export = $this->export($vote, $this->getDefaultVote(), []);
+        $export = ArrayHelper::export($vote, $this->getDefaultVote(), []);
 
         if ($this->checkDiff($exists, $export)) {
             $newId = CVote::Update($voteId, $vote);
@@ -396,7 +396,7 @@ class VoteHelper extends Helper
      */
     public function exportVoteById(int $voteId): array
     {
-        return $this->export(
+        return ArrayHelper::export(
             $this->getVoteById($voteId),
             $this->getDefaultVote(),
             [],
@@ -502,7 +502,7 @@ class VoteHelper extends Helper
             unset($question['ANSWERS']);
         }
 
-        $question = $this->merge($question, $this->getDefaultQuestion());
+        $question = array_merge($this->getDefaultQuestion(), $question);
         $question['VOTE_ID'] = $voteId;
 
         if ($questionId) {
@@ -534,7 +534,7 @@ class VoteHelper extends Helper
             $this->checkRequiredKeys($answer, ['MESSAGE']);
 
             $answerId = $this->findAnswer($currentAnswers, $updatedIds, $answer);
-            $answer = $this->merge($answer, $this->getDefaultAnswer());
+            $answer = array_merge($this->getDefaultAnswer(), $answer);
             $answer['QUESTION_ID'] = $questionId;
 
             if ($answerId) {

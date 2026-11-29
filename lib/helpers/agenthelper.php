@@ -9,6 +9,11 @@ use Sprint\Migration\Locale;
 
 class AgentHelper extends Helper
 {
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
+
     /**
      * Получает список агентов по фильтру
      * Данные подготовлены для экспорта в миграцию или схему
@@ -22,7 +27,7 @@ class AgentHelper extends Helper
 
     protected function prepareExportAgent(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'LOGIN',
             'USER_NAME',
@@ -41,7 +46,7 @@ class AgentHelper extends Helper
     public function getList(array $filter = []): array
     {
         $dbres = CAgent::GetList(["MODULE_ID" => "ASC"], $filter);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -201,4 +206,5 @@ class AgentHelper extends Helper
 
         return $this->addAgent($fields);
     }
+
 }

@@ -6,6 +6,7 @@ use Bitrix\Iblock\InheritedProperty\ElementTemplates as IpropertyTemplates;
 use CIBlockElement;
 use CIBlockResult;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait IblockElementTrait
@@ -132,8 +133,9 @@ trait IblockElementTrait
 
     public function getElementSections(int $elementId, array $sectionSelect = []): array
     {
-        $dbres = CIBlockElement::GetElementGroups($elementId, true, $sectionSelect);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll(
+            CIBlockElement::GetElementGroups($elementId, true, $sectionSelect)
+        );
     }
 
     public function getElementIpropertyTemplates(int $iblockId, int $elementId): array
@@ -169,7 +171,7 @@ trait IblockElementTrait
 
         return array_map(
             fn($item) => $this->prepareElement($item),
-            $this->fetchAll($dbres),
+            ArrayHelper::fetchAll($dbres),
         );
     }
 

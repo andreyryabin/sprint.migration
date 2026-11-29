@@ -302,7 +302,8 @@ $MESS["{$prefix}BUILDER_LanguageExport_lang_ids"] = "Языки интерфей
 $MESS["{$prefix}BUILDER_LanguageExport_Info"] = "Задайте символьные коды региональным настройкам";
 
 //ERRORS
-$MESS["{$prefix}ERR_BUILDER_NOT_FOUND"] = "Форма \"#NAME#\" не найдена";
+$MESS["{$prefix}ERR_BUILDER_DISABLED"] = "Форма \"#NAME#\" отключена";
+$MESS["{$prefix}ERR_BUILDER_BROKEN"] = "Форма \"#NAME#\" сломана";
 $MESS["{$prefix}ERR_CANT_CREATE_DIRECTORY"] = "Ошибка создания директории #NAME#";
 $MESS["{$prefix}ERR_JSON_NOT_SUPPORTED"] = "Установите php-расширение json";
 $MESS["{$prefix}ERR_PHP_NOT_SUPPORTED"] = "PHP #NAME# не поддерживается";

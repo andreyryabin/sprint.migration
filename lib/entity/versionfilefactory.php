@@ -47,7 +47,7 @@ class VersionFileFactory
 
             $versionClass = "\Sprint\Migration\\$versionName";
 
-            if (!class_exists($versionClass)) {
+            if (!class_exists($versionClass, false)) {
                 throw new MigrationException("Class for $versionName does not exist");
             }
 

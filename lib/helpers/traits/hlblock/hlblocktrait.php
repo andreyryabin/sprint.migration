@@ -6,6 +6,7 @@ use Bitrix\Highloadblock\HighloadBlockLangTable;
 use Bitrix\Highloadblock\HighloadBlockTable;
 use Exception;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\UserTypeEntityHelper;
 use Sprint\Migration\Locale;
 
@@ -27,7 +28,7 @@ trait HlblockTrait
 
     protected function prepareExportHlblock(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'TITLE',
         ]);
@@ -288,7 +289,7 @@ trait HlblockTrait
      */
     public function getFieldEnumXmlIdsByIds($hlblockName, $fieldName, $valueIds): array
     {
-        $valueIds = $this->makeNonEmptyArray($valueIds);
+        $valueIds = ArrayHelper::makeNonEmptyArray($valueIds);
 
         $field = $this->getField($hlblockName, $fieldName);
         if (empty($field['ENUM_VALUES']) || !is_array($field['ENUM_VALUES'])) {
@@ -334,7 +335,7 @@ trait HlblockTrait
 
     protected function prepareExportField(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'TITLE',
         ]);

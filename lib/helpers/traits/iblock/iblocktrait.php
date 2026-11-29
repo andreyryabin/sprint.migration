@@ -5,6 +5,7 @@ namespace Sprint\Migration\Helpers\Traits\Iblock;
 use Bitrix\Iblock\InheritedProperty\IblockTemplates;
 use CIBlock;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait IblockTrait
@@ -69,7 +70,7 @@ trait IblockTrait
     public function getIblockSites(int $iblockId): array
     {
         $dbres = CIBlock::GetSite($iblockId);
-        return $this->fetchAll($dbres, false, 'LID');
+        return ArrayHelper::fetchAll($dbres, false, 'LID');
     }
 
     public function getIblockTitle(int $iblockId): string
@@ -251,7 +252,7 @@ trait IblockTrait
 
     protected function prepareExportIblock(array $iblock): array
     {
-        $this->unsetKeys($iblock, [
+        ArrayHelper::unsetKeys($iblock, [
             'ID',
             'TIMESTAMP_X',
             'TMP_ID',
@@ -308,7 +309,7 @@ trait IblockTrait
 
         return array_map(
             fn($item) => $this->prepareIblock($item),
-            $this->fetchAll($dbres),
+            ArrayHelper::fetchAll($dbres),
         );
     }
 

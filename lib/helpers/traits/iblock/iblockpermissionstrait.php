@@ -5,6 +5,7 @@ namespace Sprint\Migration\Helpers\Traits\Iblock;
 use CIBlock;
 use CIBlockRights;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\TaskHelper;
 use Sprint\Migration\Helpers\UserGroupHelper;
 
@@ -49,8 +50,8 @@ trait IblockPermissionsTrait
             $permission['TASK_ID'] = $taskHelper->getTaskNameById('iblock', $permission['TASK_ID']);
             $permission['GROUP_CODE'] = $taskHelper->transformExtendedGroupCode($permission['GROUP_CODE']);
 
-            $this->unsetKeys($permission, ['ENTITY_TYPE', 'ENTITY_ID', 'ID']);
-            $this->unsetItem($permission, $this->getDefaultExtendedPermission());
+            ArrayHelper::unsetKeys($permission, ['ENTITY_TYPE', 'ENTITY_ID', 'ID']);
+            ArrayHelper::unsetItem($permission, $this->getDefaultExtendedPermission());
 
             $result[] = $permission;
         }
@@ -77,7 +78,7 @@ trait IblockPermissionsTrait
 
         $result = [];
         foreach ($permissions as $index => $permission) {
-            $permission = $this->merge($permission, $this->getDefaultExtendedPermission());
+            $permission = array_merge($this->getDefaultExtendedPermission(), $permission);
 
             $permission['TASK_ID'] = $taskHelper->getTaskIdByName('iblock', $permission['TASK_ID']);
             $permission['GROUP_CODE'] = $taskHelper->revertExtendedGroupCode($permission['GROUP_CODE']);

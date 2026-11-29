@@ -100,19 +100,6 @@ class MedialibHelper extends Helper
         return CMedialib::GetTypes();
     }
 
-    private function flatTree(array $collection, array &$flat): void
-    {
-        $childs = $collection['CHILDS'];
-        unset($collection['CHILDS']);
-
-        $flat[] = $collection;
-        if (!empty($childs)) {
-            foreach ($childs as $subcategory) {
-                $this->flatTree($subcategory, $flat);
-            }
-        }
-    }
-
     /**
      * @throws HelperException
      */
@@ -438,4 +425,30 @@ class MedialibHelper extends Helper
 
         CMedialib::SaveAccessPermissions($collectionId, $accessRights);
     }
+
+    private function filterByKey(array $items, string $key, $value): array
+    {
+        return array_values(
+            array_filter(
+                $items,
+                function ($item) use ($key, $value) {
+                    return ($item[$key] == $value);
+                },
+            ),
+        );
+    }
+
+    private function flatTree(array $collection, array &$flat): void
+    {
+        $childs = $collection['CHILDS'];
+        unset($collection['CHILDS']);
+
+        $flat[] = $collection;
+        if (!empty($childs)) {
+            foreach ($childs as $subcategory) {
+                $this->flatTree($subcategory, $flat);
+            }
+        }
+    }
+
 }

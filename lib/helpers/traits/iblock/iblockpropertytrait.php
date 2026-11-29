@@ -10,6 +10,7 @@ use CIBlockProperty;
 use CIBlockPropertyEnum;
 use Exception;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait IblockPropertyTrait
@@ -124,13 +125,13 @@ trait IblockPropertyTrait
             ],
             $filter,
         );
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
      * @throws HelperException
      */
-    public function getPropertyFeatures($propertyId)
+    public function getPropertyFeatures($propertyId): array
     {
         if (!class_exists('\Bitrix\Iblock\Model\PropertyFeature')
             || !class_exists('\Bitrix\Iblock\PropertyFeatureTable')) {
@@ -223,7 +224,7 @@ trait IblockPropertyTrait
             $prop['LINK_IBLOCK_ID'] = $this->getIblockUid($prop['LINK_IBLOCK_ID']);
         }
 
-        $this->unsetKeys($prop, [
+        ArrayHelper::unsetKeys($prop, [
             'ID',
             'IBLOCK_ID',
             'TIMESTAMP_X',
@@ -245,7 +246,6 @@ trait IblockPropertyTrait
             'ACTIVE'         => 'Y',
             'SORT'           => '500',
             'CODE'           => '',
-            'PROPERTY_TYPE'  => 'S',
             'USER_TYPE'      => '',
             'ROW_COUNT'      => '1',
             'COL_COUNT'      => '30',
@@ -256,25 +256,10 @@ trait IblockPropertyTrait
             'LINK_IBLOCK_ID' => 0,
         ];
 
-        if (!empty($fields['VALUES'])) {
-            $default['PROPERTY_TYPE'] = 'L';
-        }
-
-        if (!empty($fields['LINK_IBLOCK_ID'])) {
-            $default['PROPERTY_TYPE'] = 'E';
-        }
-
         $fields = array_replace_recursive($default, $fields);
 
-        if (str_contains($fields['PROPERTY_TYPE'], ':')) {
-            [$ptype, $utype] = explode(':', $fields['PROPERTY_TYPE'], 2);
-            $fields['PROPERTY_TYPE'] = $ptype;
-            $fields['USER_TYPE'] = $utype;
-        }
-
-        if (str_contains($fields['LINK_IBLOCK_ID'], ':')) {
-            $fields['LINK_IBLOCK_ID'] = $this->getIblockIdByUid($fields['LINK_IBLOCK_ID']);
-        }
+        $this->normalizePropertyTypeAndUserType($fields);
+        $this->normalizeLinkIblockIdFromUid($fields);
 
         $fields['IBLOCK_ID'] = $iblockId;
 
@@ -304,23 +289,8 @@ trait IblockPropertyTrait
      */
     public function updatePropertyById(int $propertyId, array $fields): int
     {
-        if (!empty($fields['VALUES']) && !isset($fields['PROPERTY_TYPE'])) {
-            $fields['PROPERTY_TYPE'] = 'L';
-        }
-
-        if (!empty($fields['LINK_IBLOCK_ID']) && !isset($fields['PROPERTY_TYPE'])) {
-            $fields['PROPERTY_TYPE'] = 'E';
-        }
-
-        if (str_contains($fields['PROPERTY_TYPE'], ':')) {
-            [$ptype, $utype] = explode(':', $fields['PROPERTY_TYPE'], 2);
-            $fields['PROPERTY_TYPE'] = $ptype;
-            $fields['USER_TYPE'] = $utype;
-        }
-
-        if (str_contains($fields['LINK_IBLOCK_ID'], ':')) {
-            $fields['LINK_IBLOCK_ID'] = $this->getIblockIdByUid($fields['LINK_IBLOCK_ID']);
-        }
+        $this->normalizePropertyTypeAndUserType($fields);
+        $this->normalizeLinkIblockIdFromUid($fields);
 
         if (isset($fields['VALUES']) && is_array($fields['VALUES'])) {
             $existsEnums = $this->getPropertyEnums(
@@ -455,7 +425,7 @@ trait IblockPropertyTrait
         }
 
         $dbres = CIBlockProperty::GetList(['SORT' => 'ASC', 'ID' => 'ASC'], $filter);
-        $all = $this->fetchAll($dbres);
+        $all = ArrayHelper::fetchAll($dbres);
 
         if (!empty($propertyIds)) {
             $all = array_filter($all, fn($item) => in_array($item['ID'], $propertyIds));
@@ -521,7 +491,7 @@ trait IblockPropertyTrait
 
         throw new HelperException(
             $ib->LAST_ERROR . " in " . var_export([
-                'ID'   => $propertyId,
+                'ID' => $propertyId,
             ], true),
         );
     }
@@ -594,5 +564,32 @@ trait IblockPropertyTrait
             }
         }
         return '';
+    }
+
+    /**
+     * @throws HelperException
+     */
+    protected function normalizeLinkIblockIdFromUid(array &$fields): void
+    {
+        if (isset($fields['LINK_IBLOCK_ID']) && str_contains($fields['LINK_IBLOCK_ID'], ':')) {
+            $fields['LINK_IBLOCK_ID'] = $this->getIblockIdByUid($fields['LINK_IBLOCK_ID']);
+        }
+    }
+
+    protected function normalizePropertyTypeAndUserType(array &$fields): void
+    {
+        if (!empty($fields['VALUES']) && !isset($fields['PROPERTY_TYPE'])) {
+            $fields['PROPERTY_TYPE'] = 'L';
+        }
+
+        if (!empty($fields['LINK_IBLOCK_ID']) && !isset($fields['PROPERTY_TYPE'])) {
+            $fields['PROPERTY_TYPE'] = 'E';
+        }
+
+        if (isset($fields['PROPERTY_TYPE']) && str_contains($fields['PROPERTY_TYPE'], ':')) {
+            [$ptype, $utype] = explode(':', $fields['PROPERTY_TYPE'], 2);
+            $fields['PROPERTY_TYPE'] = $ptype;
+            $fields['USER_TYPE'] = $utype;
+        }
     }
 }

@@ -12,7 +12,7 @@ use Sprint\Migration\Output\OutputTrait;
 use Sprint\Migration\Traits\RestartableTrait;
 use Sprint\Migration\Traits\VersionConfigTrait;
 
-class Version implements RestartableInterface
+abstract class Version implements RestartableInterface
 {
     use OutputTrait;
     use RestartableTrait;
@@ -104,7 +104,7 @@ class Version implements RestartableInterface
 
     protected function getHelperManager(): HelperManager
     {
-        return $this->helperManager ??= new HelperManager($this->output);
+        return $this->helperManager ??= new HelperManager($this->output, true);
     }
 }
 

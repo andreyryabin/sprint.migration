@@ -13,6 +13,11 @@ use Sprint\Migration\Tables\SmsTemplateSiteTable;
 
 class EventHelper extends Helper
 {
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
+
     public function getEventMessageById(int $messageId): bool|array
     {
         $item = CEventMessage::GetByID($messageId)->Fetch();
@@ -32,7 +37,7 @@ class EventHelper extends Helper
     public function getEventMessageSites(int $messageId): array
     {
         $dbres = CEventMessage::GetSite($messageId);
-        return $this->fetchAll($dbres, false, 'LID');
+        return ArrayHelper::fetchAll($dbres, false, 'LID');
     }
 
     /**
@@ -106,7 +111,7 @@ class EventHelper extends Helper
 
         return array_map(
             fn($item) => $this->prepareEventMessage($item),
-            $this->fetchAll($dbres),
+            ArrayHelper::fetchAll($dbres),
         );
     }
 
@@ -124,7 +129,7 @@ class EventHelper extends Helper
 
     protected function prepareExportEventMessage(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'SITE_ID',
             'TIMESTAMP_X',
@@ -151,7 +156,7 @@ class EventHelper extends Helper
 
     protected function prepareExportEventSmsTemplate(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'EVENT_NAME',
         ]);
@@ -220,7 +225,7 @@ class EventHelper extends Helper
 
     protected function prepareExportEventType(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'EVENT_NAME',
         ]);
@@ -240,7 +245,7 @@ class EventHelper extends Helper
             ];
 
         $dbres = CEventType::GetList($filter);
-        return $this->fetchAll($dbres);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -383,7 +388,7 @@ class EventHelper extends Helper
         //Код удаления взят из соседнего метода \CAllEventMessage::Add() (bitrix\modules\main\classes\general\event.php#310), который сам удаляет эти значения,
         //а в \CAllEventMessage::Update() Битрикс видимо забыл это перенести
 
-        $this->unsetKeys($fields, [
+        ArrayHelper::unsetKeys($fields, [
             'EVENT_MESSAGE_TYPE_ID',
             'EVENT_MESSAGE_TYPE_NAME',
             'EVENT_MESSAGE_TYPE_EVENT_NAME',

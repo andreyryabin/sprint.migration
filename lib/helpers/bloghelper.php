@@ -23,7 +23,7 @@ class BlogHelper extends Helper
 
     public function getGroups(array $filter = []): array
     {
-        return $this->fetchAll(
+        return ArrayHelper::fetchAll(
             CBlogGroup::GetList(
                 [
                     'SITE_ID' => 'ASC',
@@ -44,7 +44,7 @@ class BlogHelper extends Helper
 
     public function getBlogs(array $filter = []): array
     {
-        return $this->fetchAll(
+        return ArrayHelper::fetchAll(
             CBlog::GetList(
                 [
                     'GROUP_SITE_ID' => 'ASC',
@@ -74,7 +74,7 @@ class BlogHelper extends Helper
     {
         $filter['BLOG_ID'] = $blogId;
 
-        return $this->fetchAll(
+        return ArrayHelper::fetchAll(
             CBlogPost::GetList(
                 [
                     'DATE_PUBLISH' => 'DESC',
@@ -104,7 +104,7 @@ class BlogHelper extends Helper
     {
         return array_map(
             fn($groupId) => $this->exportGroupById((int) $groupId),
-            $this->makeNonEmptyArray($groupIds),
+            ArrayHelper::makeNonEmptyArray($groupIds),
         );
     }
 
@@ -115,7 +115,7 @@ class BlogHelper extends Helper
     {
         $group = $this->getGroupById($groupId);
 
-        return $this->export(
+        return ArrayHelper::export(
             $group,
             $this->getDefaultGroup(),
             ['ID'],
@@ -161,7 +161,7 @@ class BlogHelper extends Helper
     {
         return array_map(
             fn($blogId) => $this->exportBlogById((int) $blogId),
-            $this->makeNonEmptyArray($blogIds),
+            ArrayHelper::makeNonEmptyArray($blogIds),
         );
     }
 
@@ -298,7 +298,7 @@ class BlogHelper extends Helper
 
     protected function prepareExportBlog(array $fields): array
     {
-        return $this->export(
+        return ArrayHelper::export(
             $fields,
             $this->getDefaultBlog(),
             [
@@ -682,7 +682,7 @@ class BlogHelper extends Helper
             unset($fields['ATTACH_IMG']);
         }
 
-        $this->unsetKeys($fields, [
+        ArrayHelper::unsetKeys($fields, [
             'AUTHOR_LOGIN',
             'CATEGORIES',
         ]);
@@ -821,7 +821,7 @@ class BlogHelper extends Helper
         $enumMap = $this->getUserFieldEnumImportMap((int) $field['ID']);
         $values = [];
 
-        foreach ($this->makeNonEmptyArray($value) as $enumRef) {
+        foreach (ArrayHelper::makeNonEmptyArray($value) as $enumRef) {
             $key = (string) $enumRef;
             if (isset($enumMap[$key])) {
                 $values[] = $enumMap[$key];
@@ -852,7 +852,7 @@ class BlogHelper extends Helper
             return $multiple ? [] : false;
         }
 
-        return $multiple ? $this->makeNonEmptyArray($value) : $value;
+        return $multiple ? ArrayHelper::makeNonEmptyArray($value) : $value;
     }
 
     protected function extractPostUserFields(array $fields): array
@@ -1057,7 +1057,7 @@ class BlogHelper extends Helper
     {
         $fields = array_merge($this->getDefaultPost(), $fields);
 
-        return $this->export(
+        return ArrayHelper::export(
             $fields,
             $this->getDefaultPost(),
             [
@@ -1140,7 +1140,7 @@ class BlogHelper extends Helper
                 return $multiple ? [] : false;
             }
 
-            $values = array_filter($this->makeNonEmptyArray($value));
+            $values = ArrayHelper::makeNonEmptyArray($value);
             return $multiple ? $values : ((int) ($values[0] ?? 0) ?: false);
         }
 
@@ -1154,7 +1154,7 @@ class BlogHelper extends Helper
         }
 
         $enumMap = $this->getUserFieldEnumExportMap((int) $field['ID']);
-        $ids = $this->makeNonEmptyArray($value);
+        $ids = ArrayHelper::makeNonEmptyArray($value);
         $values = [];
 
         foreach ($ids as $enumId) {

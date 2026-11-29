@@ -55,6 +55,11 @@ class UserOptionsHelper extends Helper
     use UserGroupTrait;
     use HlblockTrait;
 
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
+
     /**
      * @param array $data
      * @param array $params

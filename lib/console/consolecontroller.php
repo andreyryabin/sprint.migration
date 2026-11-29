@@ -9,7 +9,8 @@ use Sprint\Migration\BuilderManager;
 use Sprint\Migration\ConfigManager;
 use Sprint\Migration\Entity\VersionEntity;
 use Sprint\Migration\Enum\VersionEnum;
-use Sprint\Migration\Exceptions\BuilderException;
+use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\ConsoleException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
@@ -375,7 +376,8 @@ class ConsoleController
 
     /**
      * @publicApi
-     * @throws BuilderException
+     * @throws BuilderBrokenException
+     * @throws BuilderDisabledException
      * @throws ConsoleException
      */
     public function commandMake(): void
@@ -385,7 +387,8 @@ class ConsoleController
 
 
     /**
-     * @throws BuilderException
+     * @throws BuilderBrokenException
+     * @throws BuilderDisabledException
      * @throws ConsoleException
      */
     private function executeBuilderByArgs(): void

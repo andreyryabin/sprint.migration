@@ -10,6 +10,10 @@ use Sprint\Migration\Locale;
 
 class LangHelper extends Helper
 {
+    public function isEnabled(): bool
+    {
+        return $this->checkModules(['main']);
+    }
 
     /**
      * @throws HelperException
@@ -26,7 +30,7 @@ class LangHelper extends Helper
 
     public function getLangs(array $filter = []): array
     {
-        return $this->fetchAll(CLanguage::GetList('sort', 'asc', $filter));
+        return ArrayHelper::fetchAll(CLanguage::GetList('sort', 'asc', $filter));
     }
 
     /**
@@ -60,7 +64,7 @@ class LangHelper extends Helper
      */
     private function exportItem(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
             'LANGUAGE_ID',
             'FORMAT_DATE',

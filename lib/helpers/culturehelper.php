@@ -25,7 +25,7 @@ class CultureHelper extends Helper
 
     private function exportItem(array $item): array
     {
-        $this->unsetKeys($item, [
+        ArrayHelper::unsetKeys($item, [
             'ID',
         ]);
 

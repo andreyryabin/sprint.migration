@@ -301,7 +301,8 @@ $MESS["{$prefix}BUILDER_LanguageExport_lang_ids"] = "Languages";
 $MESS["{$prefix}BUILDER_LanguageExport_Info"] = "Set culture codes to see them in the list";
 
 //ERRORS
-$MESS["{$prefix}ERR_BUILDER_NOT_FOUND"] = "Builder \"#NAME#\" not found";
+$MESS["{$prefix}ERR_BUILDER_DISABLED"] = "Builder \"#NAME#\" disabled";
+$MESS["{$prefix}ERR_BUILDER_BROKEM"] = "Builder \"#NAME#\" broken";
 $MESS["{$prefix}ERR_CANT_CREATE_DIRECTORY"] = "Cant create directory #NAME#";
 $MESS["{$prefix}ERR_JSON_NOT_SUPPORTED"] = "Install php-ext json";
 $MESS["{$prefix}ERR_PHP_NOT_SUPPORTED"] = "PHP #NAME# not supported";
