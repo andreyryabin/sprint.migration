@@ -2,7 +2,7 @@
 
 namespace Sprint\Migration\Traits;
 
-use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\ConsoleException;
 use Sprint\Migration\Exceptions\MigrationException;
@@ -12,7 +12,7 @@ trait LegacyConsoleTrait
 
     /**
      * @throws BuilderDisabledException
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws ConsoleException
      * @deprecated
      * @publicApi
@@ -25,7 +25,7 @@ trait LegacyConsoleTrait
 
     /**
      * @throws BuilderDisabledException
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws ConsoleException
      * @deprecated
      * @publicApi

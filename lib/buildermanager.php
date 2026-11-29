@@ -3,7 +3,7 @@
 namespace Sprint\Migration;
 
 use Sprint\Migration\Builders\BrokenBuilder;
-use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Exceptions\RestartException;
@@ -22,7 +22,7 @@ class BuilderManager
     }
 
     /**
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws BuilderDisabledException
      */
     public function createBuilder(string $builderName, array $params = []): Builder
@@ -44,7 +44,7 @@ class BuilderManager
                 $collection[] = $this->createBuilderByClass($builderClass, $builderName);
             } catch (BuilderDisabledException) {
                 //skip disabled builder
-            } catch (BuilderBrokenException $e) {
+            } catch (BuilderException $e) {
                 $collection[] = (new BrokenBuilder($this->versionConfig, $builderName, []))
                     ->setOriginClass($builderClass, $e->getMessage());
             }
@@ -53,24 +53,24 @@ class BuilderManager
     }
 
     /**
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws BuilderDisabledException
      */
     private function createBuilderByClass(string $builderClass, string $builderName, array $params = []): Builder
     {
         if (!class_exists($builderClass,) || !is_subclass_of($builderClass, Builder::class)) {
-            throw new BuilderBrokenException("Builder is not a subclass of " . Builder::class);
+            throw new BuilderException("Builder $builderName is not a subclass of " . Builder::class);
         }
 
         try {
             $builder = new $builderClass($this->versionConfig, $builderName, $params);
         } catch (Throwable $e) {
             //ошибка в классе
-            throw new BuilderBrokenException($e->getMessage(), $e->getCode(), $e);
+            throw new BuilderException($e->getMessage(), $e->getCode(), $e);
         }
 
         if (!$builder->isEnabled()) {
-            throw new BuilderDisabledException("Builder disabled");
+            throw new BuilderDisabledException("Builder $builderName disabled");
         }
 
         return $builder;

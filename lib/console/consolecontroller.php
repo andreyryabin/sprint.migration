@@ -9,7 +9,7 @@ use Sprint\Migration\BuilderManager;
 use Sprint\Migration\ConfigManager;
 use Sprint\Migration\Entity\VersionEntity;
 use Sprint\Migration\Enum\VersionEnum;
-use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\ConsoleException;
 use Sprint\Migration\Exceptions\MigrationException;
@@ -376,7 +376,7 @@ class ConsoleController
 
     /**
      * @publicApi
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws BuilderDisabledException
      * @throws ConsoleException
      */
@@ -387,7 +387,7 @@ class ConsoleController
 
 
     /**
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws BuilderDisabledException
      * @throws ConsoleException
      */

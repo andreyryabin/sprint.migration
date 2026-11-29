@@ -106,7 +106,7 @@ abstract class Builder implements RestartableInterface
 
     public function getGroup(): string
     {
-        return $this->info['group'] ?? Locale::getMessage('BUILDER_GROUP_Tools');
+        return $this->info['group'] ?: Locale::getMessage('BUILDER_GROUP_Tools');
     }
 
     protected function getHelperManager(): HelperManager

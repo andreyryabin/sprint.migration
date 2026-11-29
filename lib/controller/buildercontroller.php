@@ -12,7 +12,7 @@ use CMain;
 use Sprint\Migration\Builder;
 use Sprint\Migration\BuilderManager;
 use Sprint\Migration\ConfigManager;
-use Sprint\Migration\Exceptions\BuilderBrokenException;
+use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\BuilderDisabledException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
@@ -78,7 +78,7 @@ class BuilderController extends Controller
 
     /**
      * @publicApi
-     * @throws BuilderBrokenException
+     * @throws BuilderException
      * @throws BuilderDisabledException
      */
     public function execBuilderAction(string $name, array $params = []): array
