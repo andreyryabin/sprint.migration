@@ -61,13 +61,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $data
-     * @param array $params
-     *
-     * @return bool
      * @throws HelperException
      */
-    public function saveList($data = [], $params = [])
+    public function saveList(array $data = [], array $params = []): bool
     {
         $exists = $this->exportList($params);
         if ($this->checkDiff($exists, $data)) {
@@ -78,12 +74,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $params
-     *
-     * @return array|bool|mixed
      * @throws HelperException
      */
-    public function exportList($params = [])
+    public function exportList(array $params = []): array
     {
         $this->checkRequiredKeys($params, ['name']);
 
@@ -98,8 +91,6 @@ class UserOptionsHelper extends Helper
         $option = CUserOptions::GetOption(
             $params['category'],
             $params['name'],
-            false,
-            false,
         );
 
         if (!$option || empty($option['columns'])) {
@@ -121,13 +112,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $data
-     * @param array $params
-     *
-     * @return bool
      * @throws HelperException
      */
-    public function buildList($data = [], $params = [])
+    public function buildList(array $data = [], array $params = []): bool
     {
         $this->checkRequiredKeys($params, ['name']);
 
@@ -188,7 +175,7 @@ class UserOptionsHelper extends Helper
         return true;
     }
 
-    public function saveGrid($gridId, $params = [])
+    public function saveGrid(string $gridId, array $params = []): bool
     {
         $exists = $this->exportGrid($gridId);
         if ($this->checkDiff($exists, $params)) {
@@ -198,7 +185,7 @@ class UserOptionsHelper extends Helper
         return true;
     }
 
-    public function exportGrid($gridId)
+    public function exportGrid(string $gridId): array
     {
         $params = CUserOptions::GetOption(
             "main.interface.grid",
@@ -206,7 +193,7 @@ class UserOptionsHelper extends Helper
             [],
         );
         if (!empty($params)) {
-            $options = (new CGridOptions($gridId))->GetOptions();
+            $options = (array) (new CGridOptions($gridId))->GetOptions();
 
             foreach ($options['views'] as $viewCode => $view) {
                 $view['columns'] = $this->revertCodesFromColumns($view['columns']);
@@ -219,7 +206,7 @@ class UserOptionsHelper extends Helper
         return [];
     }
 
-    public function buildGrid($gridId, $options = [])
+    public function buildGrid(string $gridId, array $options = []): bool
     {
         foreach ($options['views'] as $viewCode => $view) {
             $view['columns'] = $this->transformCodesToColumns($view['columns']);
@@ -243,13 +230,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $formData
-     * @param array $params
-     *
-     * @return bool
      * @throws HelperException
      */
-    public function saveForm($formData = [], $params = [])
+    public function saveForm(array $formData = [], array $params = []): bool
     {
         $exists = $this->exportForm($params);
         if ($this->checkDiff($exists, $formData, true)) {
@@ -259,12 +242,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $params
-     *
-     * @return array
      * @throws HelperException
      */
-    public function exportForm($params = [])
+    public function exportForm(array $params = []): array
     {
         /** @compability */
         if (isset($params['name_prefix'])) {
@@ -282,8 +262,6 @@ class UserOptionsHelper extends Helper
         $option = CUserOptions::GetOption(
             $params['category'],
             $params['name'],
-            false,
-            false,
         );
 
         $extractedTabs = [];
@@ -308,8 +286,8 @@ class UserOptionsHelper extends Helper
 
                 [$fieldCode, $fieldTitle] = explode('#', $fieldString);
 
-                $fieldCode = str_replace('--', '', strval($fieldCode));
-                $fieldTitle = str_replace('--', '', strval($fieldTitle));
+                $fieldCode = str_replace('--', '', $fieldCode);
+                $fieldTitle = str_replace('--', '', $fieldTitle);
 
                 $fieldCode = trim($fieldCode, '*');
                 $fieldTitle = trim($fieldTitle, '*');
@@ -332,13 +310,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $formData
-     * @param array $params
-     *
-     * @return bool
      * @throws HelperException
      */
-    public function buildForm($formData = [], $params = [])
+    public function buildForm(array $formData = [], array $params = []): bool
     {
         /** @compability */
         if (isset($params['name_prefix'])) {

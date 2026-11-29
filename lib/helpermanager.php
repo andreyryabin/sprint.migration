@@ -3,7 +3,6 @@
 namespace Sprint\Migration;
 
 use Sprint\Migration\Helpers\AgentHelper;
-use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\BlogHelper;
 use Sprint\Migration\Helpers\CultureHelper;
 use Sprint\Migration\helpers\DeliveryServiceHelper;
@@ -51,6 +50,5 @@ use Sprint\Migration\Helpers\VoteHelper;
  * @method MedialibHelper           Medialib()
  * @method OrderPropertiesHelper    OrderProperties()
  * @method CultureHelper            Culture()
- * @method ArrayHelper            Array()
  */
 class HelperManager extends HelperRegistry {}

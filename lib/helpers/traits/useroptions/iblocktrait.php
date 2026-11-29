@@ -8,18 +8,15 @@ use Sprint\Migration\Helpers\IblockHelper;
 
 trait IblockTrait
 {
-    private $titles = [];
-    private $props = [];
-    private $iblock = [];
-    private $lastIblockId = 0;
+    private array $titles = [];
+    private array $props = [];
+    private array $iblock = [];
+    private int $lastIblockId = 0;
 
     /**
-     * @param $iblockId
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function exportElementForm($iblockId)
+    public function exportElementForm(int $iblockId): array
     {
         $this->initializeIblockVars($iblockId);
 
@@ -29,12 +26,9 @@ trait IblockTrait
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return bool
      * @throws HelperException
      */
-    protected function initializeIblockVars($iblockId)
+    protected function initializeIblockVars(int $iblockId): bool
     {
         $iblockHelper = new IblockHelper();
 
@@ -78,13 +72,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function buildElementForm($iblockId, $formData = [])
+    public function buildElementForm(int $iblockId, array $formData = []): bool
     {
         $this->initializeIblockVars($iblockId);
 
@@ -94,13 +84,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function saveElementForm($iblockId, $formData = [])
+    public function saveElementForm(int $iblockId, array $formData = []): bool
     {
         $this->initializeIblockVars($iblockId);
 
@@ -110,24 +96,17 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $params
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function saveElementGrid($iblockId, $params = [])
+    public function saveElementGrid(int $iblockId, array $params = []): bool
     {
         return $this->saveGrid($this->getElementGridId($iblockId), $params);
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return string
      * @throws HelperException
      */
-    public function getElementGridId($iblockId)
+    public function getElementGridId(int $iblockId): string
     {
         $this->initializeIblockVars($iblockId);
 
@@ -142,24 +121,17 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $params
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function saveSectionGrid($iblockId, $params = [])
+    public function saveSectionGrid(int $iblockId, array $params = []): bool
     {
         return $this->saveGrid($this->getSectionGridId($iblockId), $params);
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return string
      * @throws HelperException
      */
-    public function getSectionGridId($iblockId)
+    public function getSectionGridId(int $iblockId): string
     {
         $this->initializeIblockVars($iblockId);
 
@@ -168,12 +140,9 @@ trait IblockTrait
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function exportElementList($iblockId)
+    public function exportElementList(int $iblockId): array
     {
         return $this->exportList([
             'name' => $this->getElementGridId($iblockId),
@@ -181,34 +150,25 @@ trait IblockTrait
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function exportElementGrid($iblockId)
+    public function exportElementGrid(int $iblockId): array
     {
         return $this->exportGrid($this->getElementGridId($iblockId));
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function exportSectionGrid($iblockId)
+    public function exportSectionGrid(int $iblockId): array
     {
         return $this->exportGrid($this->getSectionGridId($iblockId));
     }
 
     /**
-     * @param       $iblockId
-     * @param array $listData
-     *
      * @throws HelperException
      */
-    public function buildElementList($iblockId, $listData = [])
+    public function buildElementList(int $iblockId, array $listData = []): void
     {
         $this->buildList($listData, [
             'name' => $this->getElementGridId($iblockId),
@@ -216,12 +176,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $listData
-     *
      * @throws HelperException
      */
-    public function saveElementList($iblockId, $listData = [])
+    public function saveElementList(int $iblockId, array $listData = []): void
     {
         $this->saveList($listData, [
             'name' => $this->getElementGridId($iblockId),
@@ -229,12 +186,9 @@ trait IblockTrait
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function exportSectionForm($iblockId)
+    public function exportSectionForm(int $iblockId): array
     {
         $this->initializeIblockVars($iblockId);
 
@@ -244,13 +198,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function buildSectionForm($iblockId, $formData = [])
+    public function buildSectionForm(int $iblockId, array $formData = []): bool
     {
         $this->initializeIblockVars($iblockId);
 
@@ -260,13 +210,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function saveSectionForm($iblockId, $formData = [])
+    public function saveSectionForm(int $iblockId, array $formData = []): bool
     {
         $this->initializeIblockVars($iblockId);
 
@@ -276,12 +222,9 @@ trait IblockTrait
     }
 
     /**
-     * @param $iblockId
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function exportSectionList($iblockId)
+    public function exportSectionList(int $iblockId): array
     {
         $this->initializeIblockVars($iblockId);
 
@@ -291,13 +234,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $listData
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function buildSectionList($iblockId, $listData = [])
+    public function buildSectionList(int $iblockId, array $listData = []): bool
     {
         $this->initializeIblockVars($iblockId);
 
@@ -307,13 +246,9 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $listData
-     *
-     * @return mixed
      * @throws HelperException
      */
-    public function saveSectionList($iblockId, $listData = [])
+    public function saveSectionList(int $iblockId, array $listData = []): bool
     {
         $this->initializeIblockVars($iblockId);
 
@@ -322,7 +257,7 @@ trait IblockTrait
         ]);
     }
 
-    protected function prepareTitle($fieldCode, $fieldTitle = '')
+    protected function prepareTitle(string $fieldCode, string $fieldTitle = ''): string
     {
         if (!empty($fieldTitle)) {
             return $fieldTitle;
@@ -335,7 +270,7 @@ trait IblockTrait
         return $fieldCode;
     }
 
-    protected function revertCodesFromColumns($columns)
+    protected function revertCodesFromColumns($columns): array
     {
         if (!is_array($columns)) {
             $columns = explode(',', $columns);
@@ -388,7 +323,7 @@ trait IblockTrait
         return $fieldCode;
     }
 
-    protected function transformCustomNames($customNames)
+    protected function transformCustomNames($customNames): array
     {
         $result = [];
         if (is_array($customNames)) {
@@ -399,7 +334,7 @@ trait IblockTrait
         return $result;
     }
 
-    protected function revertCustomNames($customNames)
+    protected function revertCustomNames($customNames): array
     {
         $result = [];
         if (is_array($customNames)) {

@@ -5,6 +5,7 @@ namespace Sprint\Migration\Helpers\Traits\Iblock;
 use Bitrix\Iblock\SectionPropertyTable;
 use CIBlockSection;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait IblockSectionTrait
@@ -347,6 +348,9 @@ trait IblockSectionTrait
         }
     }
 
+    /**
+     * @throws HelperException
+     */
     protected function importSectionPropertyLinks(int $iblockId, array $links): array
     {
         $result = [];
@@ -418,6 +422,9 @@ trait IblockSectionTrait
         return $branch;
     }
 
+    /**
+     * @throws HelperException
+     */
     protected function exportSectionPropertyLinks(int $iblockId, int $sectionId): array
     {
         if ($sectionId <= 0) {

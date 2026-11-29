@@ -36,14 +36,17 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function buildHlblockList($hlblockId, $listData = [])
+    public function buildHlblockList($hlblockId, $listData = []): bool
     {
         return $this->buildList($listData, [
             'name' => $this->getHlblockGridId($hlblockId),
         ]);
     }
 
-    public function saveHlblockList($hlblockId, $listData = [])
+    /**
+     * @throws HelperException
+     */
+    public function saveHlblockList($hlblockId, $listData = []): bool
     {
         return $this->saveList($listData, [
             'name' => $this->getHlblockGridId($hlblockId),
@@ -53,7 +56,7 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function exportHlblockForm($hlblockId)
+    public function exportHlblockForm($hlblockId): array
     {
         return $this->exportForm([
             'name' => $this->getHlblockFormId($hlblockId),
@@ -77,7 +80,7 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function buildHlblockForm($hlblockId, $formData = [])
+    public function buildHlblockForm($hlblockId, $formData = []): void
     {
         $this->buildForm($formData, [
             'name' => $this->getHlblockFormId($hlblockId),
@@ -87,7 +90,7 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function saveHlblockForm($hlblockId, $formData = [])
+    public function saveHlblockForm($hlblockId, $formData = []): void
     {
         $this->saveForm($formData, [
             'name' => $this->getHlblockFormId($hlblockId),

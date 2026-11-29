@@ -9,14 +9,14 @@ trait UserTrait
     /**
      * @throws HelperException
      */
-    public function exportUserList()
+    public function exportUserList(): array
     {
         return $this->exportList([
             'name' => $this->getUserGridId(),
         ]);
     }
 
-    public function getUserGridId()
+    public function getUserGridId(): string
     {
         return 'tbl_user';
     }
@@ -24,7 +24,7 @@ trait UserTrait
     /**
      * @throws HelperException
      */
-    public function buildUserList($listData = [])
+    public function buildUserList(array $listData = []): bool
     {
         return $this->buildList($listData, [
             'name' => $this->getUserGridId(),
@@ -34,14 +34,14 @@ trait UserTrait
     /**
      * @throws HelperException
      */
-    public function saveUserList($listData = [])
+    public function saveUserList(array $listData = []): bool
     {
         return $this->saveList($listData, [
             'name' => $this->getUserGridId(),
         ]);
     }
 
-    public function saveUserGrid($params = [])
+    public function saveUserGrid(array $params = []): bool
     {
         return $this->saveGrid($this->getUserGridId(), $params);
     }
@@ -49,7 +49,7 @@ trait UserTrait
     /**
      * @throws HelperException
      */
-    public function exportUserForm()
+    public function exportUserForm(): array
     {
         return $this->exportForm([
             'name' => 'user_edit',
@@ -59,7 +59,7 @@ trait UserTrait
     /**
      * @throws HelperException
      */
-    public function buildUserForm($formData = [])
+    public function buildUserForm(array $formData = []): void
     {
         $this->buildForm($formData, [
             'name' => 'user_edit',
@@ -69,7 +69,7 @@ trait UserTrait
     /**
      * @throws HelperException
      */
-    public function saveUserForm($formData = [])
+    public function saveUserForm(array $formData = []): void
     {
         $this->saveForm($formData, [
             'name' => 'user_edit',

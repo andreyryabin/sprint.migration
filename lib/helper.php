@@ -14,6 +14,12 @@ abstract class Helper
     use OutputTrait;
 
     private string $helperName;
+    private bool $helperEnabled;
+
+    public function __construct()
+    {
+        $this->helperEnabled = $this->isEnabled();
+    }
 
     /**
      * Доступность для использования
@@ -28,7 +34,7 @@ abstract class Helper
      */
     public function assertEnabled(): void
     {
-        if (!$this->isEnabled()) {
+        if (!$this->helperEnabled) {
             throw new HelperException(sprintf('Helper %s is disabled', $this->getHelperName()));
         }
     }
