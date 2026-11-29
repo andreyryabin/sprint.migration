@@ -11,9 +11,12 @@ use Sprint\Migration\Locale;
 
 class SubscribeHelper extends Helper
 {
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['subscribe']);
+        $this->checkModules(['subscribe']);
     }
 
     public function getRubrics(array $filter = []): array

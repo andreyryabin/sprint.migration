@@ -6,6 +6,7 @@ use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\OptionHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -14,9 +15,9 @@ class OptionBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Option()->isEnabled());
-        $this->setGroup(Locale::getMessage('BUILDER_GROUP_Main'));
+        $this->setEnabled($this->getHelperManager()->has(OptionHelper::class));
 
+        $this->setGroup(Locale::getMessage('BUILDER_GROUP_Main'));
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_OptionExport1'),
         ]));

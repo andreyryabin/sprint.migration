@@ -12,9 +12,12 @@ use Sprint\Migration\Locale;
 
 class ForumHelper extends Helper
 {
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['forum']);
+        $this->checkModules(['forum']);
     }
 
     /**

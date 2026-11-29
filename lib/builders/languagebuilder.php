@@ -6,6 +6,7 @@ use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\LangHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -14,7 +15,8 @@ class LanguageBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Lang()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(LangHelper::class));
+
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Main'));
 
         $this->setTitle(implode(' ', [

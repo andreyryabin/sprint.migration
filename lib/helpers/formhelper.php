@@ -15,9 +15,12 @@ use Sprint\Migration\Tables\FormGroupTable;
 
 class FormHelper extends Helper
 {
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['form']);
+        $this->checkModules(['form']);
     }
 
     /**
@@ -144,6 +147,9 @@ class FormHelper extends Helper
         );
     }
 
+    /**
+     * @throws HelperException
+     */
     protected function exportMailTemplates(int $formId): array
     {
         $templateIds = ($formId > 0) ? CForm::GetMailTemplateArray($formId) : [];

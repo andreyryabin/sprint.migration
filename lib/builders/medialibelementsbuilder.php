@@ -8,6 +8,8 @@ use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Exchange\RestartableWriter;
 use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\LangHelper;
+use Sprint\Migration\Helpers\MedialibHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -16,7 +18,8 @@ class MedialibElementsBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Medialib()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(MedialibHelper::class));
+
         $this->setTitle(Locale::getMessage('BUILDER_MedialibElements1'));
         $this->setDescription(Locale::getMessage('BUILDER_MedialibElements2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Medialib'));

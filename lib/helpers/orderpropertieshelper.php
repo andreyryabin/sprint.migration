@@ -16,9 +16,12 @@ use Sprint\Migration\Locale;
 
 class OrderPropertiesHelper extends Helper
 {
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['sale']);
+        $this->checkModules(['sale']);
     }
 
     /**

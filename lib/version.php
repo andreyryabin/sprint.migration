@@ -104,7 +104,7 @@ abstract class Version implements RestartableInterface
 
     protected function getHelperManager(): HelperManager
     {
-        return $this->helperManager ??= new HelperManager($this->output, true);
+        return $this->helperManager ??= new HelperManager($this->output);
     }
 }
 

@@ -9,6 +9,7 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\OrderPropertiesHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -21,7 +22,8 @@ class OrderPropertiesBuilder extends VersionBuilder
 
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->OrderProperties()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(OrderPropertiesHelper::class));
+
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_OrderProperties'),
         ]));

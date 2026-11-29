@@ -6,6 +6,7 @@ use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\VoteHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -14,7 +15,8 @@ class VoteBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Vote()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(VoteHelper::class));
+
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Vote'));
 
         $this->setTitle(implode(' ', [

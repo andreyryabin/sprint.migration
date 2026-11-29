@@ -11,14 +11,21 @@ use Sprint\Migration\Locale;
 
 class OptionHelper extends Helper
 {
-    public function isEnabled(): bool
+
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return (
-            class_exists('\Bitrix\Main\ModuleManager')
-            && class_exists('\Bitrix\Main\Entity\DataManager')
-            && class_exists('\Bitrix\Main\Config\Option')
+        $this->checkClasses(
+            [
+                '\Bitrix\Main\ModuleManager',
+                '\Bitrix\Main\ORM\Data\DataManager',
+                '\Bitrix\Main\Config\Option',
+            ],
         );
     }
+
 
     public function getModules(array $filter = []): array
     {

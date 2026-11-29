@@ -12,9 +12,12 @@ use Sprint\Migration\Helper;
 
 class VoteHelper extends Helper
 {
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['vote']);
+        $this->checkModules(['vote']);
     }
 
     public function getChannelsList(array $filter = []): array

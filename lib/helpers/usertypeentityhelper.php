@@ -11,11 +11,6 @@ use Sprint\Migration\Locale;
 
 class UserTypeEntityHelper extends Helper
 {
-    public function isEnabled(): bool
-    {
-        return $this->checkModules(['main']);
-    }
-
     /**
      * @throws HelperException
      */

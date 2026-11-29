@@ -10,6 +10,7 @@ use Sprint\Migration\Exchange\RestartableWriter;
 use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Fields\RadioListField;
 use Sprint\Migration\Fields\TextareaField;
+use Sprint\Migration\Helpers\HlblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -22,7 +23,8 @@ class HlblockElementsBuilder extends VersionBuilder
 
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Hlblock()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(HlblockHelper::class));
+
         $this->setTitle(Locale::getMessage('BUILDER_HlblockElementsExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_HlblockElementsExport2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Hlblock'));

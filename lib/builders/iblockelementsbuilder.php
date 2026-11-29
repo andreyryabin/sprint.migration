@@ -11,6 +11,7 @@ use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Fields\RadioListField;
 use Sprint\Migration\Fields\StringField;
 use Sprint\Migration\Fields\TextareaField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -23,7 +24,8 @@ class IblockElementsBuilder extends VersionBuilder
 
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Iblock()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
+
         $this->setTitle(Locale::getMessage('BUILDER_IblockElementsExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_IblockElementsExport2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));

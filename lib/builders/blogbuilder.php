@@ -7,6 +7,7 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\BlogHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -15,7 +16,7 @@ class BlogBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Blog()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(BlogHelper::class));
 
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Blog'));
 

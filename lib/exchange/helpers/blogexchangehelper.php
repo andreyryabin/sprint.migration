@@ -3,7 +3,6 @@
 namespace Sprint\Migration\Exchange\Helpers;
 
 use CBlogPost;
-use CUserFieldEnum;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\WriterException;
 use Sprint\Migration\Exchange\WriterTag;
@@ -194,13 +193,7 @@ class BlogExchangeHelper extends BlogHelper implements ReaderHelperInterface, Wr
 
     protected function getUserFieldEnumExportMapForXml(int $fieldId): array
     {
-        $result = [];
-        $dbres = (new CUserFieldEnum())->GetList([], ['USER_FIELD_ID' => $fieldId]);
-        while ($enum = $dbres->Fetch()) {
-            $result[(int) $enum['ID']] = !empty($enum['XML_ID']) ? $enum['XML_ID'] : $enum['VALUE'];
-        }
-
-        return $result;
+        return $this->getUserFieldEnumExportMap($fieldId);
     }
 
     /**

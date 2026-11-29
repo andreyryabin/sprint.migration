@@ -6,6 +6,7 @@ use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\SaleDiscountHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -14,9 +15,9 @@ class SaleDiscountBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->SaleDiscount()->isEnabled());
-        $this->setGroup(Locale::getMessage('BUILDER_GROUP_Sale'));
+        $this->setEnabled($this->getHelperManager()->has(SaleDiscountHelper::class));
 
+        $this->setGroup(Locale::getMessage('BUILDER_GROUP_Sale'));
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_SaleDiscount'),
         ]));

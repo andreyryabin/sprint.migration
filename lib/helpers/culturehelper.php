@@ -10,10 +10,6 @@ use Sprint\Migration\Locale;
 
 class CultureHelper extends Helper
 {
-    public function isEnabled(): bool
-    {
-        return true;
-    }
 
     public function exportCultures(array $filter = []): array
     {

@@ -9,6 +9,7 @@ use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Exchange\RestartableWriter;
 use Sprint\Migration\Fields\RadioListField;
 use Sprint\Migration\Fields\TextareaField;
+use Sprint\Migration\Helpers\BlogHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -17,7 +18,7 @@ class BlogPostBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Blog()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(BlogHelper::class));
 
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Blog'));
         $this->setTitle(implode(' ', [

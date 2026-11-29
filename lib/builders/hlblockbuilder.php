@@ -7,6 +7,7 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\HlblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -15,7 +16,8 @@ class HlblockBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Hlblock()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(HlblockHelper::class));
+
         $this->setTitle(Locale::getMessage('BUILDER_HlblockExport1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Hlblock'));
 

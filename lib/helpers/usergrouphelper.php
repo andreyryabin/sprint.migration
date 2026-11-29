@@ -12,11 +12,6 @@ use Sprint\Migration\Locale;
 
 class UserGroupHelper extends Helper
 {
-    public function isEnabled(): bool
-    {
-        return $this->checkModules(['main']);
-    }
-
     /**
      * Получает группу пользователей
      * Данные подготовлены для экспорта в миграцию или схему

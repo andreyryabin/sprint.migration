@@ -17,11 +17,11 @@ use Sprint\Migration\Helper;
 class DeliveryServiceHelper extends Helper
 {
     /**
-     * DeliveryServiceHelper constructor.
+     * @throws HelperException
      */
-    public function isEnabled(): bool
+    public function __construct()
     {
-        return $this->checkModules(['sale']);
+        $this->checkModules(['sale']);
     }
 
     /**
@@ -80,9 +80,7 @@ class DeliveryServiceHelper extends Helper
          * Вероятно, какая-то инициализация объекта службы доставки.
          * (взято из исходника ~/bitrix/modules/sale/admin/delivery_service_edit.php:176 )
          */
-        /** @noinspection PhpUndefinedMethodInspection */
         if (!$fields["CLASS_NAME"]::isInstalled()) {
-            /** @noinspection PhpUndefinedMethodInspection */
             $fields["CLASS_NAME"]::install();
         }
 

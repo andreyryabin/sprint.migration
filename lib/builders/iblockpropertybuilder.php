@@ -6,6 +6,7 @@ use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
@@ -14,7 +15,8 @@ class IblockPropertyBuilder extends VersionBuilder
 {
     protected function initialize(): void
     {
-        $this->setEnabled($this->getHelperManager()->Iblock()->isEnabled());
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
+
         $this->setTitle(Locale::getMessage('BUILDER_IblockPropertyExport1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));
 

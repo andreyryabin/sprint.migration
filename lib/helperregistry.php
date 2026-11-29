@@ -8,10 +8,10 @@ use Sprint\Migration\Output\OutputInterface;
 class HelperRegistry
 {
     private array $registered = [];
+    private array $instances = [];
 
     public function __construct(
         private readonly ?OutputInterface $output = null,
-        private readonly bool $throwOnDisabled = true,
     ) {
         $this->registration();
     }
@@ -31,7 +31,7 @@ class HelperRegistry
         }
 
         $class = $this->getClassByCalledName($name);
-        if ($class && class_exists($class)) {
+        if (class_exists($class)) {
             $this->registerHelper($name, $class);
             return $this->create($class);
         }
@@ -45,27 +45,46 @@ class HelperRegistry
      * @return T
      * @throws HelperException
      */
+    public function get(string $class): Helper
+    {
+        return $this->create($class);
+    }
+
+    /**
+     * Доступность хелпера по имени класса
+     */
+    public function has(string $class): bool
+    {
+        try {
+            $this->create($class);
+        } catch (HelperException) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @template T of Helper
+     * @param class-string<T> $class
+     * @return T
+     * @throws HelperException
+     */
     protected function create(string $class): Helper
     {
+        if (isset($this->instances[$class])) {
+            return $this->instances[$class];
+        }
+
         if (is_subclass_of($class, Helper::class)) {
             $ob = new $class();
-            $this->checkDisabled($ob);
             $ob->setOutput($this->output);
-            return $ob;
+            $this->instances[$class] = $ob;
+            return $this->instances[$class];
         }
 
         throw new HelperException("Class \"$class\" is not helper");
     }
 
-    /**
-     * @throws HelperException
-     */
-    protected function checkDisabled(Helper $helper): void
-    {
-        if ($this->throwOnDisabled) {
-            $helper->assertEnabled();
-        }
-    }
 
     protected function getClassByCalledName(string $name): string
     {
@@ -76,6 +95,5 @@ class HelperRegistry
     {
         $this->registered[$name] = $class;
     }
-
 
 }

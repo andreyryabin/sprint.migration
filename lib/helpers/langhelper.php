@@ -10,11 +10,6 @@ use Sprint\Migration\Locale;
 
 class LangHelper extends Helper
 {
-    public function isEnabled(): bool
-    {
-        return $this->checkModules(['main']);
-    }
-
     /**
      * @throws HelperException
      */

@@ -16,9 +16,12 @@ use Sprint\Migration\Locale;
 
 class BlogHelper extends Helper
 {
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['blog']);
+        $this->checkModules(['blog']);
     }
 
     public function getGroups(array $filter = []): array
@@ -261,8 +264,8 @@ class BlogHelper extends Helper
 
             $item = [
                 'NAME'          => $group['NAME'],
-                'AUTO'          => in_array((int) $groupId, $autoGroupIds, true) ? 'Y' : 'N',
-                'PERMS_POST'    => CBlogUserGroup::GetGroupPerms((int) $groupId, (int) $blog['ID'], 0, BLOG_PERMS_POST),
+                'AUTO'          => in_array($groupId, $autoGroupIds, true) ? 'Y' : 'N',
+                'PERMS_POST'    => CBlogUserGroup::GetGroupPerms((int) $groupId, (int) $blog['ID']),
                 'PERMS_COMMENT' => CBlogUserGroup::GetGroupPerms(
                     (int) $groupId,
                     (int) $blog['ID'],
@@ -386,7 +389,7 @@ class BlogHelper extends Helper
         $groupId = CBlogGroup::Add($fields);
         if ($groupId) {
             $this->outNotice(Locale::getMessage('BLOG_GROUP_CREATED', ['#NAME#' => $fields['NAME']]));
-            return (int) $groupId;
+            return $groupId;
         }
 
         $this->throwApplicationExceptionIfExists();
@@ -454,10 +457,7 @@ class BlogHelper extends Helper
     {
         $fields['GROUP_ID'] = $groupId;
 
-        if (isset($fields['OWNER_LOGIN'])) {
-            $fields['OWNER_ID'] = (new UserHelper())->getUserIdByLogin((string) $fields['OWNER_LOGIN']);
-            unset($fields['OWNER_LOGIN']);
-        }
+        $this->normalizeOwnerId($fields);
 
         $userGroups = [];
         if (isset($fields['USER_GROUPS'])) {
@@ -480,7 +480,7 @@ class BlogHelper extends Helper
             $this->saveUserGroups($blogId, $userGroups);
 
             $this->outNotice(Locale::getMessage('BLOG_CREATED', ['#NAME#' => $fields['NAME']]));
-            return (int) $blogId;
+            return $blogId;
         }
 
         $this->throwApplicationExceptionIfExists();
@@ -513,7 +513,7 @@ class BlogHelper extends Helper
             }
 
             if ($userGroup['PERMS_POST'] !== false) {
-                CBlogUserGroup::SetGroupPerms($groupId, $blogId, 0, $userGroup['PERMS_POST'], BLOG_PERMS_POST);
+                CBlogUserGroup::SetGroupPerms($groupId, $blogId, 0, $userGroup['PERMS_POST']);
             }
 
             if ($userGroup['PERMS_COMMENT'] !== false) {
@@ -539,6 +539,17 @@ class BlogHelper extends Helper
         CBlog::Update($blogId, [
             'AUTO_GROUPS' => !empty($autoGroupIds) ? serialize($autoGroupIds) : '',
         ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    protected function normalizeOwnerId(array &$fields): void
+    {
+        if (isset($fields['OWNER_LOGIN'])) {
+            $fields['OWNER_ID'] = (new UserHelper())->getUserIdByLogin((string) $fields['OWNER_LOGIN']);
+            unset($fields['OWNER_LOGIN']);
+        }
     }
 
     protected function normalizeUserGroups(array $userGroups): array
@@ -598,10 +609,7 @@ class BlogHelper extends Helper
     {
         global $DB;
 
-        if (isset($fields['OWNER_LOGIN'])) {
-            $fields['OWNER_ID'] = (new UserHelper())->getUserIdByLogin((string) $fields['OWNER_LOGIN']);
-            unset($fields['OWNER_LOGIN']);
-        }
+        $this->normalizeOwnerId($fields);
 
         $userGroups = [];
         if (isset($fields['USER_GROUPS'])) {
@@ -917,7 +925,7 @@ class BlogHelper extends Helper
         $postId = CBlogPost::Add($fields);
         if ($postId) {
             $this->outNotice(Locale::getMessage('BLOG_POST_UPDATED', ['#NAME#' => $fields['TITLE']]));
-            return (int) $postId;
+            return $postId;
         }
 
         $this->throwApplicationExceptionIfExists();
@@ -1204,38 +1212,5 @@ class BlogHelper extends Helper
                 'CATEGORY_ID' => $categoryId,
             ]);
         }
-    }
-
-    protected function prepareGroupFields(array $fields): array
-    {
-        return array_intersect_key(
-            $fields,
-            array_flip(array_keys($this->getDefaultGroup())),
-        );
-    }
-
-    protected function getBlogSaveKeys(): array
-    {
-        return [
-            'NAME',
-            'DESCRIPTION',
-            'ACTIVE',
-            'OWNER_ID',
-            'URL',
-            'REAL_URL',
-            'GROUP_ID',
-            'ENABLE_COMMENTS',
-            'ENABLE_IMG_VERIF',
-            'EMAIL_NOTIFY',
-            'ENABLE_RSS',
-            'ALLOW_HTML',
-            'SEARCH_INDEX',
-            'USE_SOCNET',
-            'EDITOR_USE_FONT',
-            'EDITOR_USE_LINK',
-            'EDITOR_USE_IMAGE',
-            'EDITOR_USE_FORMAT',
-            'EDITOR_USE_VIDEO',
-        ];
     }
 }

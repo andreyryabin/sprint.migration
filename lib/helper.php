@@ -14,48 +14,42 @@ abstract class Helper
     use OutputTrait;
 
     private string $helperName;
-    private bool $helperEnabled;
-
-    public function __construct()
-    {
-        $this->helperEnabled = $this->isEnabled();
-    }
-
-    /**
-     * Доступность для использования
-     */
-    public function isEnabled(): bool
-    {
-        return true;
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function assertEnabled(): void
-    {
-        if (!$this->helperEnabled) {
-            throw new HelperException(sprintf('Helper %s is disabled', $this->getHelperName()));
-        }
-    }
 
     private function getHelperName(): string
     {
         return $this->helperName ??= (new ReflectionClass($this))->getShortName();
     }
 
-    protected function checkModules(array $names = []): bool
+    /**
+     * Бросает HelperException, если модуль не загружен, вызывайте в конструкторе хелпера
+     * @throws HelperException
+     */
+    protected function checkModules(array $modules = []): void
     {
-        foreach ($names as $name) {
+        $h = $this->getHelperName();
+        foreach ($modules as $module) {
             try {
-                if (!Loader::includeModule($name)) {
-                    return false;
-                }
-            } catch (LoaderException) {
-                return false;
+                $loaded = Loader::includeModule($module);
+            } catch (LoaderException $e) {
+                throw new HelperException($e->getMessage());
+            }
+            if (!$loaded) {
+                throw new HelperException("Module $module for helper $h not loaded");
             }
         }
-        return true;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    protected function checkClasses(array $classes = []): void
+    {
+        $h = $this->getHelperName();
+        foreach ($classes as $class) {
+            if (!class_exists($class)) {
+                throw new HelperException("Class $class for helper $h not loaded");
+            }
+        }
     }
 
     /**

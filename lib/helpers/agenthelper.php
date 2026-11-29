@@ -9,11 +9,6 @@ use Sprint\Migration\Locale;
 
 class AgentHelper extends Helper
 {
-    public function isEnabled(): bool
-    {
-        return $this->checkModules(['main']);
-    }
-
     /**
      * Получает список агентов по фильтру
      * Данные подготовлены для экспорта в миграцию или схему

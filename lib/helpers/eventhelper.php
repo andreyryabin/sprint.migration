@@ -13,10 +13,6 @@ use Sprint\Migration\Tables\SmsTemplateSiteTable;
 
 class EventHelper extends Helper
 {
-    public function isEnabled(): bool
-    {
-        return $this->checkModules(['main']);
-    }
 
     public function getEventMessageById(int $messageId): bool|array
     {
