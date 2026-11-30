@@ -82,21 +82,20 @@ abstract class AbstractOutput implements OutputInterface
     {
         $from = ArrayHelper::makeFlatArray($exists);
         $to = ArrayHelper::makeFlatArray($fields);
-        $maxLen = 100;
 
         foreach (array_merge($from, $to) as $k => $v) {
             if (isset($from[$k]) && isset($to[$k])) {
                 if ($from[$k] !== $to[$k]) {
                     $this->print('%s: [red]"%s"[/] [label:green]->[/] [green]"%s"[/]',
                         $k,
-                        TruncateText($from[$k], $maxLen),
-                        TruncateText($to[$k], $maxLen),
+                        $this->truncateText($from[$k]),
+                        $this->truncateText($to[$k]),
                     );
                 }
             } elseif (isset($from[$k])) {
-                $this->print('%s: [red]"%s"[/]', $k, TruncateText($from[$k], $maxLen));
+                $this->print('%s: [red]"%s"[/]', $k, $this->truncateText($from[$k]));
             } elseif (isset($to[$k])) {
-                $this->print('%s: [green]"%s"[/]', $k, TruncateText($to[$k], $maxLen));
+                $this->print('%s: [green]"%s"[/]', $k, $this->truncateText($to[$k]));
             }
         }
     }
@@ -132,5 +131,15 @@ abstract class AbstractOutput implements OutputInterface
         $chunks = array_slice($chunks, -($depth + 1));
 
         return '.../' . implode('/', $chunks);
+    }
+
+    private function truncateText(string $text): string
+    {
+        $len = mb_strlen($text);
+        if ($len < 100) {
+            return $text;
+        }
+
+        return rtrim(mb_substr($text, 0, 100), '.') . '...';
     }
 }
