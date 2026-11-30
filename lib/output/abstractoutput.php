@@ -3,6 +3,7 @@
 namespace Sprint\Migration\Output;
 
 use Psr\Log\LoggerInterface;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Throwable;
 
 abstract class AbstractOutput implements OutputInterface
@@ -79,41 +80,23 @@ abstract class AbstractOutput implements OutputInterface
 
     public function outDiff(array $exists, array $fields): void
     {
-        $exists1 = $this->getFlatArray($exists);
-        $fields1 = $this->getFlatArray($fields);
+        $from = ArrayHelper::makeFlatArray($exists);
+        $to = ArrayHelper::makeFlatArray($fields);
         $maxLen = 100;
 
-        foreach (array_merge($exists1, $fields1) as $k => $v) {
-            if (isset($exists1[$k]) && isset($fields1[$k])) {
-                if ($exists1[$k] !== $fields1[$k]) {
+        foreach (array_merge($from, $to) as $k => $v) {
+            if (isset($from[$k]) && isset($to[$k])) {
+                if ($from[$k] !== $to[$k]) {
                     $this->print('%s: [red]"%s"[/] [label:green]->[/] [green]"%s"[/]',
                         $k,
-                        TruncateText($exists1[$k], $maxLen),
-                        TruncateText($fields1[$k], $maxLen),
+                        TruncateText($from[$k], $maxLen),
+                        TruncateText($to[$k], $maxLen),
                     );
                 }
-            } elseif (isset($exists1[$k])) {
-                $this->print('%s: [red]"%s"[/]', $k, TruncateText($exists1[$k], $maxLen));
-            } elseif (isset($fields1[$k])) {
-                $this->print('%s: [green]"%s"[/]', $k, TruncateText($fields1[$k], $maxLen));
-            }
-        }
-    }
-
-    private function getFlatArray(array $arr): array
-    {
-        $out = [];
-        $this->makeArrayFlatRecursive($out, '', $arr);
-        return $out;
-    }
-
-    private function makeArrayFlatRecursive(array &$out, $key, array $in): void
-    {
-        foreach ($in as $k => $v) {
-            if (is_array($v)) {
-                $this->makeArrayFlatRecursive($out, $key . $k . '.', $v);
-            } else {
-                $out[$key . $k] = $v;
+            } elseif (isset($from[$k])) {
+                $this->print('%s: [red]"%s"[/]', $k, TruncateText($from[$k], $maxLen));
+            } elseif (isset($to[$k])) {
+                $this->print('%s: [green]"%s"[/]', $k, TruncateText($to[$k], $maxLen));
             }
         }
     }

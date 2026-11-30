@@ -122,4 +122,23 @@ class ArrayHelper
         }
         return $filter;
     }
+
+
+    public static function makeFlatArray(array $arr): array
+    {
+        $out = [];
+        static::makeArrayFlatRecursive($out, '', $arr);
+        return $out;
+    }
+
+    private static function makeArrayFlatRecursive(array &$out, $key, array $in): void
+    {
+        foreach ($in as $k => $v) {
+            if (is_array($v)) {
+                static::makeArrayFlatRecursive($out, $key . $k . '.', $v);
+            } else {
+                $out[$key . $k] = $v;
+            }
+        }
+    }
 }

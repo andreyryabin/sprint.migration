@@ -82,9 +82,7 @@ abstract class Helper
     protected function checkRequiredKeys(array $fields, array $reqKeys = []): void
     {
         if (empty($reqKeys)) {
-            throw new HelperException(
-                Locale::getMessage('ERR_EMPTY_REQ_FIELDS'),
-            );
+            throw new HelperException(Locale::getMessage('ERR_EMPTY_REQ_FIELDS'),);
         }
 
         foreach ($reqKeys as $name) {
