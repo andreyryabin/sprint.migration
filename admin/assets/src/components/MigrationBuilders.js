@@ -249,7 +249,7 @@ export const MigrationBuilders = {
                   />
                   <div
                       v-if="selected.note"
-                      class="sp-info-message"
+                      class="sp-builder-note"
                       v-html="colorize(selected.note)"
                   />
                   <div
@@ -275,7 +275,7 @@ export const MigrationBuilders = {
                   </div>
                   <div
                       v-if="selected.enabled"
-                      class="sp-migration_buttons"
+                      class="sp-builder_buttons"
                   >
                     <input
                         :class="['adm-btn-green','sp-w120']"
