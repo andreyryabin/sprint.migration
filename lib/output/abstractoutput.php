@@ -80,18 +80,22 @@ abstract class AbstractOutput implements OutputInterface
     public function outDiff(array $exists, array $fields): void
     {
         $exists1 = $this->getFlatArray($exists);
-
         $fields1 = $this->getFlatArray($fields);
+        $maxLen = 100;
 
         foreach (array_merge($exists1, $fields1) as $k => $v) {
             if (isset($exists1[$k]) && isset($fields1[$k])) {
                 if ($exists1[$k] !== $fields1[$k]) {
-                    $this->print('%s: [red]"%s"[/] -> [green]"%s"[/]', $k, $exists1[$k], $fields1[$k]);
+                    $this->print('%s: [red]"%s"[/] [label:green]->[/] [green]"%s"[/]',
+                        $k,
+                        TruncateText($exists1[$k], $maxLen),
+                        TruncateText($fields1[$k], $maxLen),
+                    );
                 }
             } elseif (isset($exists1[$k])) {
-                $this->print('%s: [red]"%s"[/]', $k, $exists1[$k]);
+                $this->print('%s: [red]"%s"[/]', $k, TruncateText($exists1[$k], $maxLen));
             } elseif (isset($fields1[$k])) {
-                $this->print('%s: [green]"%s"[/]', $k, $fields1[$k]);
+                $this->print('%s: [green]"%s"[/]', $k, TruncateText($fields1[$k], $maxLen));
             }
         }
     }
