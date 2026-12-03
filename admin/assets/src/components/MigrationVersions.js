@@ -311,7 +311,7 @@ export const MigrationVersions = {
 
         setVersionTag(version, defaultTag) {
             let settag = prompt('Set migration tag', defaultTag);
-            if (settag) {
+            if (settag || settag === '') {
                 this.execAction('setVersionTag', {
                     version: version,
                     settag: settag

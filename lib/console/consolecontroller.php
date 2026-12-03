@@ -231,7 +231,7 @@ class ConsoleController
         $status = $this->getStatusByArgs();
         $tag = $this->getArg('--add-tag=');
 
-        if (empty($tag)) {
+        if (!isset($this->arguments['--add-tag='])) {
             throw new ConsoleException("Invalid arguments, see help");
         }
 
