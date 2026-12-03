@@ -65,7 +65,7 @@ abstract class Version implements RestartableInterface
      *
      * @throws MigrationException
      */
-    public function checkRequiredVersions($versionNames): void
+    public function checkRequiredVersions(array $versionNames): void
     {
         (new VersionManager(
             $this->getVersionConfig(),
@@ -76,7 +76,7 @@ abstract class Version implements RestartableInterface
     /**
      * @throws MigrationException
      */
-    protected function getStorageManager($versionName = ''): StorageManager
+    protected function getStorageManager(string $versionName = ''): StorageManager
     {
         if (empty($versionName)) {
             $versionName = $this->getVersionName();
