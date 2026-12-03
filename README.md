@@ -6,6 +6,10 @@
 * Материалы: [https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/](https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/)
 * Группа в телеграм: [https://t.me/sprint_migration_bitrix](https://t.me/sprint_migration_bitrix)
 
+## Как обновиться до 6.0
+https://github.com/andreyryabin/sprint.migration/wiki/Обновление-до-версии-6
+
+
 Особая благодарность
 -------------------------
 Самой лучшей IDE на свете!\
