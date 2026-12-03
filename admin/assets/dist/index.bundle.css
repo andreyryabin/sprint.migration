@@ -192,7 +192,8 @@ td.sp-migration_table_buttons {
     white-space: nowrap;
     /*text-align: right;*/
     vertical-align: top;
-    width: 45px;
+    width: 35px;
+    padding: 0 10px 0 0;
 }
 
 .sp-migration_log > div,
