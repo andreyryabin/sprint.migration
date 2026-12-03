@@ -39,6 +39,8 @@ if ($updater && $updater instanceof CUpdater) {
         '/admin/assets/version.php',
 
         '/lib/console.php',
+        'lib/builders/markerbuilder.php',
+        'lib/builders/transferbuilder.php'
     ];
 
     foreach ($pathsToRemove as $path) {
