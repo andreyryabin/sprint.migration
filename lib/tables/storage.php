@@ -7,7 +7,7 @@ use Bitrix\Main\ORM\Fields\StringField;
 use Bitrix\Main\ORM\Fields\TextField;
 use Bitrix\Main\SystemException;
 use Sprint\Migration\Exceptions\MigrationException;
-use Sprint\Migration\HelperManager;
+use Sprint\Migration\Helpers\SqlHelper;
 
 class StorageTable extends AbstractTable
 {
@@ -33,7 +33,7 @@ class StorageTable extends AbstractTable
     /**
      * @throws MigrationException
      */
-    public function saveData(string $name, $value = '')
+    public function saveData(string $name, $value = ''): void
     {
         if (empty($name)) {
             throw new MigrationException('Need name for saved data');
@@ -123,18 +123,18 @@ class StorageTable extends AbstractTable
     {
         parent::createDbTable();
 
-        $helper = HelperManager::getInstance();
+        $sqlHelper = new SqlHelper();
 
-        $helper->Sql()->addIndexIfNotExists(
+        $sqlHelper->addIndexIfNotExists(
             $this->getTableName(),
             'category',
-            ['category']
+            ['category'],
         );
 
-        $helper->Sql()->addIndexIfNotExists(
+        $sqlHelper->addIndexIfNotExists(
             $this->getTableName(),
             'fullname',
-            ['category', 'name']
+            ['category', 'name'],
         );
     }
 }

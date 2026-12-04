@@ -5,19 +5,18 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class IblockPropertyBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled(): bool
-    {
-        return $this->getHelperManager()->Iblock()->isEnabled();
-    }
-
     protected function initialize(): void
     {
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
+
         $this->setTitle(Locale::getMessage('BUILDER_IblockPropertyExport1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));
 
@@ -33,51 +32,47 @@ class IblockPropertyBuilder extends VersionBuilder
     {
         $helper = $this->getHelperManager();
 
-        $userTypes = $this->getPropertyUserTypes();
-
-        $userType = $this->addFieldAndReturn(
-            'user_type',
-            [
-                'title'       => Locale::getMessage('BUILDER_IblockPropertyExport_UserType'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => $this->createSelect($userTypes, 'USER_TYPE', 'TITLE'),
-            ]
+        $propertyType = $this->askField('property_type',
+            (new CheckboxListField(Locale::getMessage('BUILDER_IblockPropertyExport_UserType')))
+                ->setOptions($this->getPropertyTypesSelect(), 'ID', 'TITLE', 'GROUP')
+                ->setInPlan(false),
         );
 
-        $properties = $this->getPropertiesByFilter([
-            'USER_TYPE' => $userType,
-        ]);
+        $properties = $this->getPropertiesByFilter(['PROPERTY_TYPE' => $propertyType]);
 
-        $propertyIds = $this->addFieldAndReturn(
-            'export_props', [
-                'title'    => Locale::getMessage('BUILDER_IblockPropertyExport_Properties'),
-                'width'    => 250,
-                'multiple' => 1,
-                'value'    => [],
-                'items'    => $this->createSelectWithGroups($properties, 'ID', 'PROPERTY_TITLE', 'IBLOCK_TITLE'),
-            ]
+        $propertyIds = $this->askField('export_props',
+            (new CheckboxListField(Locale::getMessage('BUILDER_IblockPropertyExport_Properties')))
+                ->setOptions($properties, 'ID', 'PROPERTY_TITLE', 'IBLOCK_TITLE'),
         );
 
-        $properties = array_filter(
-            $properties,
-            fn($property) => in_array($property['ID'], $propertyIds)
-        );
+        $properties = array_filter($properties, fn($property) => in_array($property['ID'], $propertyIds));
 
         $exports = array_map(
             fn($property) => [
                 'iblock' => $helper->Iblock()->exportIblock($property['IBLOCK_ID']),
                 'prop'   => $helper->Iblock()->exportProperty($property['IBLOCK_ID'], ['ID' => $property['ID']]),
             ],
-            $properties
+            $properties,
         );
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('IblockPropertyExport'),
             [
                 'exports' => $exports,
-            ]
+            ],
         );
+    }
+
+    private function getPropertyTypesSelect(): array
+    {
+        $iblockHelper = $this->getHelperManager()->Iblock();
+
+        return array_map(function ($item) {
+            $item['TITLE'] = sprintf('[%s] %s', $item['ID'], $item['TITLE']);
+            return $item;
+        }, $iblockHelper->getPropertyTypes());
     }
 
     /**
@@ -92,19 +87,7 @@ class IblockPropertyBuilder extends VersionBuilder
                 'IBLOCK_TITLE'   => $iblockHelper->getIblockTitle($field['IBLOCK_ID']),
                 'PROPERTY_TITLE' => sprintf('[%s] %s', $field['CODE'], $field['NAME']),
             ]),
-            $iblockHelper->getPropertiesByFilter($filter)
-        );
-    }
-
-    private function getPropertyUserTypes(): array
-    {
-        $iblockHelper = $this->getHelperManager()->Iblock();
-
-        return array_map(
-            fn($field) => array_merge($field, [
-                'TITLE' => sprintf('[%s] %s', $field['USER_TYPE'], $field['DESCRIPTION']),
-            ]),
-            $iblockHelper->getPropertyUserTypes()
+            $iblockHelper->getPropertiesByFilter($filter),
         );
     }
 }

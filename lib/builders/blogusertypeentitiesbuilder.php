@@ -5,19 +5,18 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\BlogHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class BlogUserTypeEntitiesBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Blog()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(BlogHelper::class));
 
-    protected function initialize()
-    {
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Blog'));
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_BlogUserTypeEntitiesExport1'),
@@ -36,35 +35,33 @@ class BlogUserTypeEntitiesBuilder extends VersionBuilder
      * @throws MigrationException
      * @throws RebuildException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
-        $fields = $this->getBlogUserTypeEntities();
 
-        $fieldIds = $this->addFieldAndReturn('entity_fields', [
-            'title'    => Locale::getMessage('BUILDER_BlogUserTypeEntitiesExport_entity_fields'),
-            'width'    => 350,
-            'multiple' => 1,
-            'value'    => [],
-            'select'   => $this->createSelect($fields, 'ID', 'FIELD_TITLE'),
-        ]);
+        $fieldIds = $this->askField('entity_fields',
+            (new CheckboxListField(Locale::getMessage('BUILDER_BlogUserTypeEntitiesExport_entity_fields')))
+                ->setOptions($this->getBlogUserTypeEntitiesSelect(), 'ID', 'FIELD_TITLE'),
+        );
 
         $entities = $helper->UserTypeEntity()->exportUserTypeEntitiesByIds($fieldIds);
 
         if (empty($entities)) {
-            $this->rebuildField('entity_fields');
+            $this->resetField('entity_fields');
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('UserTypeEntities'),
-            ['entities' => $entities]
+            ['entities' => $entities],
         );
     }
 
     /**
      * @throws HelperException
      */
-    protected function getBlogUserTypeEntities(): array
+    protected function getBlogUserTypeEntitiesSelect(): array
     {
         return array_map(function ($field) {
             $field['FIELD_TITLE'] = sprintf('[%s] %s', $field['FIELD_NAME'], $field['TITLE']);

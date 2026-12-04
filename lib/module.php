@@ -2,7 +2,7 @@
 
 namespace Sprint\Migration;
 
-use COption;
+use Bitrix\Main\Config\Option;
 use Sprint\Migration\Exceptions\MigrationException;
 
 class Module
@@ -11,31 +11,26 @@ class Module
     const EXCHANGE_VERSION = 2;
     private static string $version = '';
 
-    public static function getDbOption($name, $default = '')
+    public static function getDbOption($name, $default = ''): string
     {
-        return COption::GetOptionString(Module::ID, $name, $default);
+        return Option::get(Module::ID, $name, $default);
     }
 
-    public static function setDbOption($name, $value)
+    public static function setDbOption($name, $value): void
     {
-        if ($value != COption::GetOptionString(Module::ID, $name)) {
-            COption::SetOptionString(Module::ID, $name, $value);
+        if ($value != Option::get(Module::ID, $name)) {
+            Option::set(Module::ID, $name, $value);
         }
     }
 
-    public static function removeDbOption($name)
+    public static function removeDbOption($name): void
     {
-        COption::RemoveOption(Module::ID, $name);
+        Option::delete(Module::ID, ['name' => $name]);
     }
 
-    public static function removeDbOptions()
+    public static function removeDbOptions(): void
     {
-        COption::RemoveOption(Module::ID);
-    }
-
-    public static function getDocRoot(): string
-    {
-        return rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
+        Option::delete(Module::ID);
     }
 
     public static function getPhpInterfaceDir($absolute = true): string
@@ -49,6 +44,16 @@ class Module
         }
     }
 
+    public static function getDocRoot(): string
+    {
+        return rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
+    }
+
+    public static function getModuleTemplateFile(string $name): string
+    {
+        return Module::getModuleDir() . '/templates/' . $name . '.php';
+    }
+
     public static function getModuleDir($absolute = true): string
     {
         $root = $absolute ? self::getDocRoot() : '';
@@ -60,9 +65,19 @@ class Module
         }
     }
 
-    public static function getModuleTemplateFile(string $name): string
+    public static function createTemplateContent($templateFile, $templateVars = []): string
     {
-        return Module::getModuleDir() . '/templates/' . $name . '.php';
+        if (is_array($templateVars)) {
+            extract($templateVars, EXTR_SKIP);
+        }
+
+        ob_start();
+
+        if (is_file($templateFile)) {
+            include $templateFile;
+        }
+
+        return ob_get_clean();
     }
 
     /**
@@ -76,30 +91,25 @@ class Module
 
         if (!is_dir($dir)) {
             throw new MigrationException(
-                Locale::getMessage(
-                    'ERR_CANT_CREATE_DIRECTORY',
-                    [
-                        '#NAME#' => $dir,
-                    ]
-                )
+                Locale::getMessage('ERR_CANT_CREATE_DIRECTORY', ['#NAME#' => $dir]),
             );
         }
 
         return $dir;
     }
 
-    public static function deletePath($dir): void
+    public static function deletePath(string $dirOrFile): void
     {
-        if (is_dir($dir)) {
-            $files = scandir($dir);
+        if ($dirOrFile && is_dir($dirOrFile)) {
+            $files = scandir($dirOrFile);
             foreach ($files as $file) {
                 if ($file != "." && $file != "..") {
-                    self::deletePath("$dir/$file");
+                    self::deletePath("$dirOrFile/$file");
                 }
             }
-            rmdir($dir);
-        } elseif (file_exists($dir)) {
-            unlink($dir);
+            rmdir($dirOrFile);
+        } elseif ($dirOrFile && file_exists($dirOrFile)) {
+            unlink($dirOrFile);
         }
     }
 
@@ -113,7 +123,7 @@ class Module
         if (!self::$version) {
             $arModuleVersion = [];
             include self::getModuleDir() . '/install/version.php';
-            self::$version = (string)($arModuleVersion['VERSION'] ?? '');
+            self::$version = (string) ($arModuleVersion['VERSION'] ?? '');
         }
         return self::$version;
     }
@@ -125,20 +135,13 @@ class Module
     {
         if (!function_exists('json_encode')) {
             throw new MigrationException(
-                Locale::getMessage(
-                    'ERR_JSON_NOT_SUPPORTED'
-                )
+                Locale::getMessage('ERR_JSON_NOT_SUPPORTED'),
             );
         }
 
-        if (version_compare(PHP_VERSION, '8.1', '<')) {
+        if (version_compare(PHP_VERSION, '8.3', '<')) {
             throw new MigrationException(
-                Locale::getMessage(
-                    'ERR_PHP_NOT_SUPPORTED',
-                    [
-                        '#NAME#' => PHP_VERSION,
-                    ]
-                )
+                Locale::getMessage('ERR_PHP_NOT_SUPPORTED', ['#NAME#' => PHP_VERSION]),
             );
         }
 

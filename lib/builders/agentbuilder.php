@@ -2,18 +2,17 @@
 
 namespace Sprint\Migration\Builders;
 
+use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Exceptions\MigrationException;
+use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class AgentBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
-    {
-        return true;
-    }
-
-    protected function initialize()
+    protected function initialize(): void
     {
         $this->setTitle(Locale::getMessage('BUILDER_AgentExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_AgentExport2'));
@@ -22,39 +21,42 @@ class AgentBuilder extends VersionBuilder
         $this->addVersionFields();
     }
 
-    protected function execute()
+    /**
+     * @throws MigrationException
+     * @throws RebuildException
+     * @throws HelperException
+     */
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $agents = array_map(fn($item) => [
-            'MODULE_ID' => $item['MODULE_ID'] ?: Locale::getMessage('BUILDER_AgentExport_empty_module'),
-            'ID'        => $item['ID'],
-            'NAME'      => $item['NAME'],
-        ], $helper->Agent()->getList());
+        $field1 = (new CheckboxListField(Locale::getMessage('BUILDER_AgentExport_agent_id')));
+        foreach ($helper->Agent()->getList() as $item) {
+            $field1->addOption(
+                $item['ID'],
+                $item['NAME'],
+                $item['MODULE_ID'] ?: Locale::getMessage('BUILDER_AgentExport_empty_module'),
+            );
+        }
 
-        $agentIds = $this->addFieldAndReturn('agent_id', [
-            'title'       => Locale::getMessage('BUILDER_AgentExport_agent_id'),
-            'placeholder' => '',
-            'multiple'    => 1,
-            'value'       => [],
-            'width'       => 250,
-            'items'       => $this->createSelectWithGroups($agents, 'ID', 'NAME', 'MODULE_ID'),
-        ]);
+        $agentIds = $this->askField('agent_id', $field1);
 
         $items = array_map(
             fn($agentId) => $helper->Agent()->exportAgentById($agentId),
-            $agentIds
+            $agentIds,
         );
 
         if (empty($items)) {
-            $this->rebuildField('agent_id');
+            $this->resetField('agent_id');
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('AgentExport'),
             [
                 'items' => $items,
-            ]
+            ],
         );
     }
 }

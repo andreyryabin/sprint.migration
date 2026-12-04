@@ -5,20 +5,12 @@ namespace Sprint\Migration\Helpers\Traits\Iblock;
 use CIBlock;
 use CIBlockRights;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\TaskHelper;
 use Sprint\Migration\Helpers\UserGroupHelper;
 
 trait IblockPermissionsTrait
 {
-    /**
-     * Получает права доступа к инфоблоку для групп
-     * возвращает массив вида [$groupCode => $letter]
-     */
-    public function getGroupPermissions(int $iblockId): array
-    {
-        return CIBlock::GetGroupPermissions($iblockId);
-    }
-
     public function exportGroupPermissions(int $iblockId): array
     {
         $groupHelper = new UserGroupHelper();
@@ -36,6 +28,15 @@ trait IblockPermissionsTrait
     }
 
     /**
+     * Получает права доступа к инфоблоку для групп
+     * возвращает массив вида [$groupCode => $letter]
+     */
+    public function getGroupPermissions(int $iblockId): array
+    {
+        return CIBlock::GetGroupPermissions($iblockId);
+    }
+
+    /**
      * @throws HelperException
      */
     public function exportExtendedPermissions(int $iblockId): array
@@ -49,13 +50,23 @@ trait IblockPermissionsTrait
             $permission['TASK_ID'] = $taskHelper->getTaskNameById('iblock', $permission['TASK_ID']);
             $permission['GROUP_CODE'] = $taskHelper->transformExtendedGroupCode($permission['GROUP_CODE']);
 
-            $this->unsetKeys($permission, ['ENTITY_TYPE', 'ENTITY_ID', 'ID']);
-            $this->unsetItem($permission, $this->getDefaultExtendedPermission());
+            ArrayHelper::unsetKeys($permission, ['ENTITY_TYPE', 'ENTITY_ID', 'ID']);
+            ArrayHelper::unsetItem($permission, $this->getDefaultExtendedPermission());
 
             $result[] = $permission;
         }
 
         return $result;
+    }
+
+    protected function getDefaultExtendedPermission(): array
+    {
+        return [
+            'DO_INHERIT'   => 'Y',
+            'IS_INHERITED' => 'N',
+            'OVERWRITED'   => 0,
+            'XML_ID'       => null,
+        ];
     }
 
     /**
@@ -67,7 +78,7 @@ trait IblockPermissionsTrait
 
         $result = [];
         foreach ($permissions as $index => $permission) {
-            $permission = $this->merge($permission, $this->getDefaultExtendedPermission());
+            $permission = array_merge($this->getDefaultExtendedPermission(), $permission);
 
             $permission['TASK_ID'] = $taskHelper->getTaskIdByName('iblock', $permission['TASK_ID']);
             $permission['GROUP_CODE'] = $taskHelper->revertExtendedGroupCode($permission['GROUP_CODE']);
@@ -99,15 +110,5 @@ trait IblockPermissionsTrait
     public function setGroupPermissions(int $iblockId, array $permissions = []): void
     {
         CIBlock::SetPermission($iblockId, $permissions);
-    }
-
-    protected function getDefaultExtendedPermission(): array
-    {
-        return [
-            'DO_INHERIT'   => 'Y',
-            'IS_INHERITED' => 'N',
-            'OVERWRITED'   => 0,
-            'XML_ID'       => null,
-        ];
     }
 }

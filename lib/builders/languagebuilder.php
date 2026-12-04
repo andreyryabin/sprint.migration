@@ -5,19 +5,18 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\LangHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class LanguageBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Lang()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(LangHelper::class));
 
-    protected function initialize()
-    {
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Main'));
 
         $this->setTitle(implode(' ', [
@@ -26,7 +25,7 @@ class LanguageBuilder extends VersionBuilder
 
         $this->setDescription(implode(PHP_EOL, [
             Locale::getMessage('DEVELOPER_NAME', ['#VALUE#' => '@yanochka_dev']),
-            Locale::getMessage('BUILDER_LanguageExport_Info')
+            Locale::getMessage('BUILDER_LanguageExport_Info'),
         ]));
 
         $this->addVersionFields();
@@ -37,56 +36,31 @@ class LanguageBuilder extends VersionBuilder
      * @throws HelperException
      * @throws MigrationException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
-
-
         $allCults = $helper->Culture()->exportCultures();
 
-        $cultCodes = $this->addFieldAndReturn(
-            'cult_codes',
-            [
-                'title'       => Locale::getMessage('BUILDER_LanguageExport_cult_codes'),
-                'placeholder' => '',
-                'multiple'    => 1,
-                'value'       => [],
-                'width'       => 250,
-                'select'      => $this->createSelect(
-                    $allCults,
-                    'CODE',
-                    'NAME',
-                    true
-                ),
-            ]
+        $cultCodes = $this->askField('cult_codes',
+            (new CheckboxListField(Locale::getMessage('BUILDER_LanguageExport_cult_codes')))
+                ->setOptions($allCults, 'CODE', 'NAME'),
         );
-
 
         $allLangs = $helper->Lang()->exportLangs();
 
-        $langIds = $this->addFieldAndReturn(
-            'lang_ids',
-            [
-                'title'       => Locale::getMessage('BUILDER_LanguageExport_lang_ids'),
-                'placeholder' => '',
-                'multiple'    => 1,
-                'value'       => [],
-                'width'       => 250,
-                'select'      => $this->createSelect(
-                    $allLangs,
-                    'LID',
-                    'NAME',
-                    true
-                ),
-            ]
+        $langIds = $this->askField('lang_ids',
+            (new CheckboxListField(Locale::getMessage('BUILDER_LanguageExport_lang_ids')))
+                ->setOptions($allLangs, 'LID', 'NAME'),
         );
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('LanguageExport'),
             [
                 'cultures'  => array_filter($allCults, fn($item) => in_array($item['CODE'], $cultCodes)),
                 'languages' => array_filter($allLangs, fn($item) => in_array($item['LID'], $langIds)),
-            ]
+            ],
         );
     }
 

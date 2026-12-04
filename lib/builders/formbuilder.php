@@ -5,19 +5,19 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\FormHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class FormBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Form()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(FormHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_FormExport1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Form'));
 
@@ -29,71 +29,39 @@ class FormBuilder extends VersionBuilder
      * @throws RebuildException
      * @throws HelperException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $formId = $this->addFieldAndReturn('form_id', [
-            'title'  => Locale::getMessage('BUILDER_FormExport_FormId'),
-            'width'  => 250,
-            'select' => $this->getFormsSelect(),
-        ]);
+        $formId = $this->askField('form_id',
+            (new RadioListField(Locale::getMessage('BUILDER_FormExport_FormId')))
+                ->setOptions($this->getFormsSelect(), 'ID', 'NAME'),
+        );
 
         $form = $helper->Form()->exportFormById($formId);
 
-        $what = $this->addFieldAndReturn('what', [
-            'title'    => Locale::getMessage('BUILDER_FormExport_What'),
-            'width'    => 250,
-            'multiple' => 1,
-            'value'    => [],
-            'select'   => [
-                [
-                    'title' => Locale::getMessage('BUILDER_FormExport_Form'),
-                    'value' => 'form',
-                ],
-                [
-                    'title' => Locale::getMessage('BUILDER_FormExport_Statuses'),
-                    'value' => 'statuses',
-                ],
-                [
-                    'title' => Locale::getMessage('BUILDER_FormExport_Fields'),
-                    'value' => 'fields',
-                ],
-            ],
-        ]);
+        $what = $this->askField('what',
+            (new CheckboxListField(Locale::getMessage('BUILDER_FormExport_What')))
+                ->addOption('form', Locale::getMessage('BUILDER_FormExport_Form'))
+                ->addOption('statuses', Locale::getMessage('BUILDER_FormExport_Statuses'))
+                ->addOption('fields', Locale::getMessage('BUILDER_FormExport_Fields')),
+        );
 
         $fields = [];
         $fieldsMode = '';
 
         if (in_array('fields', $what)) {
-            $fieldsMode = $this->addFieldAndReturn(
-                'fields_mode',
-                [
-                    'title'  => Locale::getMessage('BUILDER_FormExport_Fields'),
-                    'width'  => 250,
-                    'select' => [
-                        [
-                            'title' => Locale::getMessage('BUILDER_SelectAll'),
-                            'value' => 'all',
-                        ],
-                        [
-                            'title' => Locale::getMessage('BUILDER_SelectSome'),
-                            'value' => 'some',
-                        ],
-                    ],
-                ]
+            $fieldsMode = $this->askField('fields_mode',
+                (new RadioListField(Locale::getMessage('BUILDER_FormExport_Fields')))
+                    ->setInPlanForValues('all')
+                    ->addOption('all', Locale::getMessage('BUILDER_SelectAll'))
+                    ->addOption('some', Locale::getMessage('BUILDER_SelectSome')),
             );
 
             if ($fieldsMode == 'some') {
-                $fieldsSomeSids = $this->addFieldAndReturn(
-                    'fields_some',
-                    [
-                        'title'    => Locale::getMessage('BUILDER_FormExport_Fields'),
-                        'width'    => 250,
-                        'multiple' => 1,
-                        'value'    => [],
-                        'select'   => $this->getFieldsSelect($formId),
-                    ]
+                $fieldsSomeSids = $this->askField('fields_some',
+                    (new CheckboxListField(Locale::getMessage('BUILDER_FormExport_Fields')))
+                        ->setOptions($this->getFieldsSelect($formId), 'SID', 'TITLE'),
                 );
                 $fields = $helper->Form()->exportFormFields($formId, $fieldsSomeSids);
             }
@@ -112,6 +80,8 @@ class FormBuilder extends VersionBuilder
             $statuses = $helper->Form()->exportFormStatuses($formId);
         }
 
+        $this->confirmCreateVersion();
+
         $this->createVersionFile(
             Module::getModuleTemplateFile('FormExport'),
             [
@@ -120,7 +90,7 @@ class FormBuilder extends VersionBuilder
                 'form'       => $form,
                 'statuses'   => $statuses,
                 'fields'     => $fields,
-            ]
+            ],
         );
     }
 
@@ -129,12 +99,10 @@ class FormBuilder extends VersionBuilder
         $helper = $this->getHelperManager();
         $items = $helper->Form()->getList();
 
-        $items = array_map(function ($item) {
+        return array_map(function ($item) {
             $item['NAME'] = '[' . $item['SID'] . '] ' . $item['NAME'];
             return $item;
         }, $items);
-
-        return $this->createSelect($items, 'ID', 'NAME');
     }
 
     private function getFieldsSelect(int $formId): array
@@ -142,11 +110,9 @@ class FormBuilder extends VersionBuilder
         $helper = $this->getHelperManager();
         $items = $helper->Form()->getFormFields($formId);
 
-        $items = array_map(function ($item) {
+        return array_map(function ($item) {
             $item['TITLE'] = '[' . $item['SID'] . '] ' . $item['TITLE'];
             return $item;
         }, $items);
-
-        return $this->createSelect($items, 'SID', 'TITLE');
     }
 }

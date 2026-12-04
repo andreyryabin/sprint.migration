@@ -7,22 +7,19 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Exchange\RestartableWriter;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\LangHelper;
+use Sprint\Migration\Helpers\MedialibHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class MedialibElementsBuilder extends VersionBuilder
 {
-    /**
-     * @return bool
-     */
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Medialib()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(MedialibHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_MedialibElements1'));
         $this->setDescription(Locale::getMessage('BUILDER_MedialibElements2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Medialib'));
@@ -36,21 +33,13 @@ class MedialibElementsBuilder extends VersionBuilder
      * @throws RestartException
      * @throws HelperException
      */
-    protected function execute()
+    protected function execute(): void
     {
-        $exhelper = $this->getHelperManager()->MedialibExchange();
+        $exhelper = $this->getExchangeHelpers()->MedialibExchange();
 
-        $collectionIds = $this->addFieldAndReturn(
-            'collection_id',
-            [
-                'title'       => Locale::getMessage('BUILDER_MedialibElements_CollectionId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => $exhelper->getCollectionStructure(
-                    $exhelper::TYPE_IMAGE
-                ),
-                'multiple'    => true,
-            ]
+        $collectionIds = $this->askField('collection_id',
+            (new CheckboxListField(Locale::getMessage('BUILDER_MedialibElements_CollectionId')))
+                ->setOptions($exhelper->getCollectionSelect($exhelper::TYPE_IMAGE), 'ID', 'TITLE'),
         );
 
         $exportFields = [
@@ -61,6 +50,8 @@ class MedialibElementsBuilder extends VersionBuilder
             'SOURCE_ID',
         ];
 
+        $this->confirmCreateVersion();
+
         (new RestartableWriter($this, $this->getVersionExchangeDir()))
             ->setExchangeResource('medialib_elements.xml')
             ->execute(
@@ -70,17 +61,17 @@ class MedialibElementsBuilder extends VersionBuilder
                     $offset,
                     $limit,
                     $collectionIds,
-                    $exportFields
+                    $exportFields,
                 ),
                 progressFn: fn($value, $totalCount) => $this->outProgress(
-                    'Progress: ',
+                    Locale::getMessage('PROGRESS'),
                     $value,
-                    $totalCount
-                )
+                    $totalCount,
+                ),
             );
 
         $this->createVersionFile(
-            Module::getModuleTemplateFile('MedialibElementsExport')
+            Module::getModuleTemplateFile('MedialibElementsExport'),
         );
     }
 }

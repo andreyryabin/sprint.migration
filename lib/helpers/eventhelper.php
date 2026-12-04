@@ -13,109 +13,27 @@ use Sprint\Migration\Tables\SmsTemplateSiteTable;
 
 class EventHelper extends Helper
 {
-    /**
-     * Получает тип почтового события по фильтру или типу почтового события
-     */
-    public function getEventType(array|string $eventName): array|bool
-    {
-        $items = $this->getEventTypes($eventName);
-        return $items[0] ?? false;
-    }
-
-    /**
-     * Получает почтовый шаблон по фильтру или типу почтового события
-     */
-    public function getEventMessage(array|string $eventName): bool|array
-    {
-        $items = $this->getEventMessages($eventName);
-
-        return $items[0] ?? false;
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function getEventSmsTemplate(array|string $eventName): bool|array
-    {
-        $items = $this->getEventSmsTemplates($eventName);
-
-        return $items[0] ?? false;
-    }
-
-    /**
-     * Получает список типов почтовых событий по фильтру или типу почтового события
-     */
-    public function getEventTypes($eventName): array
-    {
-        $filter = is_array($eventName)
-            ? $eventName
-            : [
-                'EVENT_NAME' => $eventName,
-            ];
-
-        $dbres = CEventType::GetList($filter);
-        return $this->fetchAll($dbres);
-    }
-
-    /**
-     * Получает почтовые шаблоны по фильтру или типу почтового события
-     */
-    public function getEventMessages(array|string $eventName): array
-    {
-        $filter = is_array($eventName)
-            ? $eventName
-            : [
-                'EVENT_NAME' => $eventName,
-            ];
-
-        $by = 'id';
-        $order = 'asc';
-
-        if (isset($filter['EVENT_NAME'])) {
-            $filter['EVENT_NAME_EXACT_MATCH'] = 'Y';
-        }
-        if (isset($filter['SUBJECT'])) {
-            $filter['SUBJECT_EXACT_MATCH'] = 'Y';
-        }
-
-        $dbres = CEventMessage::GetList($by, $order, $filter);
-
-        return array_map(
-            fn($item) => $this->prepareEventMessage($item),
-            $this->fetchAll($dbres)
-        );
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function getEventSmsTemplates(array|string $eventName): array
-    {
-        $filter = is_array($eventName)
-            ? $eventName
-            : [
-                '=EVENT_NAME' => $eventName,
-            ];
-
-        try {
-            $result = SmsTemplateTable::getList([
-                'filter' => $filter,
-            ])->fetchAll();
-
-            return array_map(
-                fn($item) => $this->prepareEventSmsTemplate($item),
-                $result
-            );
-        } catch (Exception $e) {
-            throw new HelperException($e->getMessage(), $e->getCode(), $e);
-        }
-    }
 
     public function getEventMessageById(int $messageId): bool|array
     {
         $item = CEventMessage::GetByID($messageId)->Fetch();
 
         return ($item) ? $this->prepareEventMessage($item) : false;
+    }
+
+    protected function prepareEventMessage(array $item): array
+    {
+        $item['LID'] = $this->getEventMessageSites($item['ID']);
+        return $item;
+    }
+
+    /**
+     * Получает список сайтов для почтового шаблона
+     */
+    public function getEventMessageSites(int $messageId): array
+    {
+        $dbres = CEventMessage::GetSite($messageId);
+        return ArrayHelper::fetchAll($dbres, false, 'LID');
     }
 
     /**
@@ -155,12 +73,124 @@ class EventHelper extends Helper
     }
 
     /**
-     * Получает список сайтов для почтового шаблона
+     * Получает почтовый шаблон по фильтру или типу почтового события
      */
-    public function getEventMessageSites(int $messageId): array
+    public function getEventMessage(array|string $eventName): bool|array
     {
-        $dbres = CEventMessage::GetSite($messageId);
-        return $this->fetchAll($dbres, false, 'LID');
+        $items = $this->getEventMessages($eventName);
+
+        return $items[0] ?? false;
+    }
+
+    /**
+     * Получает почтовые шаблоны по фильтру или типу почтового события
+     */
+    public function getEventMessages(array|string $eventName): array
+    {
+        $filter = is_array($eventName)
+            ? $eventName
+            : [
+                'EVENT_NAME' => $eventName,
+            ];
+
+        $by = 'id';
+        $order = 'asc';
+
+        if (isset($filter['EVENT_NAME'])) {
+            $filter['EVENT_NAME_EXACT_MATCH'] = 'Y';
+        }
+        if (isset($filter['SUBJECT'])) {
+            $filter['SUBJECT_EXACT_MATCH'] = 'Y';
+        }
+
+        $dbres = CEventMessage::GetList($by, $order, $filter);
+
+        return array_map(
+            fn($item) => $this->prepareEventMessage($item),
+            ArrayHelper::fetchAll($dbres),
+        );
+    }
+
+    /**
+     * Получает почтовые шаблоны по фильтру или типу почтового события
+     * Данные подготовлены для экспорта в миграцию или схему
+     */
+    public function exportEventMessages(string $eventName): array
+    {
+        return array_map(
+            fn($item) => $this->prepareExportEventMessage($item),
+            $this->getEventMessages($eventName),
+        );
+    }
+
+    protected function prepareExportEventMessage(array $item): array
+    {
+        ArrayHelper::unsetKeys($item, [
+            'ID',
+            'SITE_ID',
+            'TIMESTAMP_X',
+            'MESSAGE_PHP',
+            'EVENT_NAME',
+            'EVENT_MESSAGE_TYPE_ID',
+            'EVENT_MESSAGE_TYPE_NAME',
+            'EVENT_MESSAGE_TYPE_EVENT_NAME',
+        ]);
+
+        return $item;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportEventSmsTemplates(string $eventName): array
+    {
+        return array_map(
+            fn($item) => $this->prepareExportEventSmsTemplate($item),
+            $this->getEventSmsTemplates($eventName),
+        );
+    }
+
+    protected function prepareExportEventSmsTemplate(array $item): array
+    {
+        ArrayHelper::unsetKeys($item, [
+            'ID',
+            'EVENT_NAME',
+        ]);
+        return $item;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getEventSmsTemplates(array|string $eventName): array
+    {
+        $filter = is_array($eventName)
+            ? $eventName
+            : [
+                '=EVENT_NAME' => $eventName,
+            ];
+
+        try {
+            $result = SmsTemplateTable::getList([
+                'filter' => $filter,
+            ])->fetchAll();
+
+            return array_map(
+                fn($item) => $this->prepareEventSmsTemplate($item),
+                $result,
+            );
+        } catch (Exception $e) {
+            throw new HelperException($e->getMessage(), $e->getCode(), $e);
+        }
+    }
+
+    /**
+     * @throws HelperException
+     */
+    protected function prepareEventSmsTemplate(array $item): array
+    {
+        $item['LID'] = $this->getEventSmsTemplateSites($item['ID']);
+        return $item;
     }
 
     /**
@@ -178,29 +208,6 @@ class EventHelper extends Helper
     }
 
     /**
-     * Получает почтовые шаблоны по фильтру или типу почтового события
-     * Данные подготовлены для экспорта в миграцию или схему
-     */
-    public function exportEventMessages(string $eventName): array
-    {
-        return array_map(
-            fn($item) => $this->prepareExportEventMessage($item),
-            $this->getEventMessages($eventName)
-        );
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function exportEventSmsTemplates(string $eventName): array
-    {
-        return array_map(
-            fn($item) => $this->prepareExportEventSmsTemplate($item),
-            $this->getEventSmsTemplates($eventName)
-        );
-    }
-
-    /**
      * Получает список типов почтовых событий по фильтру или типу почтового события
      * Данные подготовлены для экспорта в миграцию или схему
      */
@@ -208,8 +215,33 @@ class EventHelper extends Helper
     {
         return array_map(
             fn($item) => $this->prepareExportEventType($item),
-            $this->getEventTypes($eventName)
+            $this->getEventTypes($eventName),
         );
+    }
+
+    protected function prepareExportEventType(array $item): array
+    {
+        ArrayHelper::unsetKeys($item, [
+            'ID',
+            'EVENT_NAME',
+        ]);
+
+        return $item;
+    }
+
+    /**
+     * Получает список типов почтовых событий по фильтру или типу почтового события
+     */
+    public function getEventTypes($eventName): array
+    {
+        $filter = is_array($eventName)
+            ? $eventName
+            : [
+                'EVENT_NAME' => $eventName,
+            ];
+
+        $dbres = CEventType::GetList($filter);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -234,6 +266,37 @@ class EventHelper extends Helper
     }
 
     /**
+     * Получает тип почтового события по фильтру или типу почтового события
+     */
+    public function getEventType(array|string $eventName): array|bool
+    {
+        $items = $this->getEventTypes($eventName);
+        return $items[0] ?? false;
+    }
+
+    /**
+     * Добавляет тип почтового события
+     *
+     * @throws HelperException
+     */
+    public function addEventType(string $eventName, array $fields): int
+    {
+        $this->checkRequiredKeys($fields, ['LID', 'NAME']);
+        $fields['EVENT_NAME'] = $eventName;
+
+        $event = new CEventType();
+        $id = (int) $event->Add($fields);
+
+        if ($id) {
+            $this->outNotice(Locale::getMessage('EVENT_TYPE_CREATED', ['#NAME#' => $id]));
+            return $id;
+        }
+
+        $this->throwApplicationExceptionIfExists();
+        throw new HelperException(Locale::getMessage('ERR_EVENT_TYPE_NOT_ADDED', ['#NAME#' => $eventName]));
+    }
+
+    /**
      * Добавляет почтовый шаблон если его не существует
      *
      * @throws HelperException
@@ -247,14 +310,49 @@ class EventHelper extends Helper
                 'EVENT_NAME' => $eventName,
                 'SUBJECT'    => $fields['SUBJECT'],
                 'LID'        => $fields['LID'],
-            ]
+            ],
         );
 
         if ($item) {
-            return (int)$item['ID'];
+            return (int) $item['ID'];
         }
 
         return $this->addEventMessage($eventName, $fields);
+    }
+
+    /**
+     * Добавляет почтовый шаблон
+     *
+     * @throws HelperException
+     */
+    public function addEventMessage(string $eventName, array $fields): int
+    {
+        $this->checkRequiredKeys($fields, ['LID', 'SUBJECT']);
+
+        $default = [
+            'ACTIVE'     => 'Y',
+            'EMAIL_FROM' => '#DEFAULT_EMAIL_FROM#',
+            'EMAIL_TO'   => '#EMAIL_TO#',
+            'BCC'        => '',
+            'BODY_TYPE'  => 'text',
+            'MESSAGE'    => '',
+        ];
+
+        $fields = array_merge($default, $fields);
+        $fields['EVENT_NAME'] = $eventName;
+
+        $event = new CEventMessage();
+        $id = (int) $event->Add($fields);
+
+        if ($id) {
+            $this->outNotice(Locale::getMessage('EVENT_MESSAGE_CREATED', ['#NAME#' => $id]));
+            return $id;
+        }
+
+        $this->throwApplicationExceptionIfExists();
+        throw new HelperException(
+            Locale::getMessage('ERR_EVENT_MESSAGE_NOT_ADDED', ['#NAME#' => $eventName]),
+        );
     }
 
     /**
@@ -280,13 +378,13 @@ class EventHelper extends Helper
      */
     public function updateEventMessageById(int $id, array $fields): int
     {
-        $event = new CEventMessage;
+        $event = new CEventMessage();
 
         //Удаление "лишних" значений из массива, наличие которых вызовет ошибку при \CAllEventMessage::Update() (bitrix\modules\main\classes\general\event.php#355)
         //Код удаления взят из соседнего метода \CAllEventMessage::Add() (bitrix\modules\main\classes\general\event.php#310), который сам удаляет эти значения,
         //а в \CAllEventMessage::Update() Битрикс видимо забыл это перенести
 
-        $this->unsetKeys($fields, [
+        ArrayHelper::unsetKeys($fields, [
             'EVENT_MESSAGE_TYPE_ID',
             'EVENT_MESSAGE_TYPE_NAME',
             'EVENT_MESSAGE_TYPE_EVENT_NAME',
@@ -299,23 +397,10 @@ class EventHelper extends Helper
             return $id;
         }
 
-        throw new HelperException($event->LAST_ERROR);
-    }
-
-    /**
-     * Обновляет тип почтового события по id
-     *
-     * @throws HelperException
-     */
-    public function updateEventTypeById(int $id, array $fields): int
-    {
-        $event = new CEventType();
-        if ($event->Update(['ID' => $id], $fields)) {
-            $this->outNotice(Locale::getMessage('EVENT_TYPE_UPDATED', ['#NAME#' => $id]));
-            return $id;
-        }
-
-        throw new HelperException(Locale::getMessage('ERR_EVENT_TYPE_NOT_UPDATED'));
+        throw new HelperException(
+            $event->LAST_ERROR . " in " . var_export([
+                'ID' => $id,
+            ], true));
     }
 
     /**
@@ -341,31 +426,17 @@ class EventHelper extends Helper
             return $this->updateEventSmsTemplate($exists['ID'], $fields);
         }
 
-        return (int)$exists['ID'];
+        return (int) $exists['ID'];
     }
 
     /**
      * @throws HelperException
      */
-    public function updateEventSmsTemplate(int $templateId, array $fields): int
+    public function getEventSmsTemplate(array|string $eventName): bool|array
     {
-        $siteIds = [];
-        if (isset($fields['LID'])) {
-            $siteIds = $fields['LID'];
-            unset($fields['LID']);
-        }
+        $items = $this->getEventSmsTemplates($eventName);
 
-        try {
-            SmsTemplateTable::update($templateId, $fields);
-
-            SmsTemplateSiteTable::updateSites($templateId, $siteIds);
-
-            $this->outNotice(Locale::getMessage('EVENT_SMS_TEMPLATE_UPDATED', ['#NAME#' => $templateId]));
-
-            return $templateId;
-        } catch (Exception $e) {
-            throw new HelperException($e->getMessage(), $e->getCode(), $e);
-        }
+        return $items[0] ?? false;
     }
 
     /**
@@ -395,6 +466,30 @@ class EventHelper extends Helper
     }
 
     /**
+     * @throws HelperException
+     */
+    public function updateEventSmsTemplate(int $templateId, array $fields): int
+    {
+        $siteIds = [];
+        if (isset($fields['LID'])) {
+            $siteIds = $fields['LID'];
+            unset($fields['LID']);
+        }
+
+        try {
+            SmsTemplateTable::update($templateId, $fields);
+
+            SmsTemplateSiteTable::updateSites($templateId, $siteIds);
+
+            $this->outNotice(Locale::getMessage('EVENT_SMS_TEMPLATE_UPDATED', ['#NAME#' => $templateId]));
+
+            return $templateId;
+        } catch (Exception $e) {
+            throw new HelperException($e->getMessage(), $e->getCode(), $e);
+        }
+    }
+
+    /**
      * Сохраняет почтовый шаблон.
      * Создаст, если не было, обновит если существует и отличается.
      * Ищет по EVENT_NAME + SUBJECT + LID — иначе несколько шаблонов с
@@ -412,7 +507,7 @@ class EventHelper extends Helper
                 'EVENT_NAME' => $eventName,
                 'SUBJECT'    => $fields['SUBJECT'],
                 'LID'        => $fields['LID'],
-            ]
+            ],
         );
 
         $fields = $this->prepareExportEventMessage($fields);
@@ -426,7 +521,7 @@ class EventHelper extends Helper
             return $this->updateEventMessageById($exists['ID'], $fields);
         }
 
-        return (int)$exists['ID'];
+        return (int) $exists['ID'];
     }
 
     /**
@@ -455,7 +550,23 @@ class EventHelper extends Helper
             return $this->updateEventTypeById($exists['ID'], $fields);
         }
 
-        return (int)$exists['ID'];
+        return (int) $exists['ID'];
+    }
+
+    /**
+     * Обновляет тип почтового события по id
+     *
+     * @throws HelperException
+     */
+    public function updateEventTypeById(int $id, array $fields): int
+    {
+        $event = new CEventType();
+        if ($event->Update(['ID' => $id], $fields)) {
+            $this->outNotice(Locale::getMessage('EVENT_TYPE_UPDATED', ['#NAME#' => $id]));
+            return $id;
+        }
+
+        throw new HelperException(Locale::getMessage('ERR_EVENT_TYPE_NOT_UPDATED'));
     }
 
     /**
@@ -485,8 +596,8 @@ class EventHelper extends Helper
                 'ERR_CANT_DELETE_EVENT_TYPE',
                 [
                     '#NAME#' => $fields['EVENT_NAME'] . ':' . $fields['LID'],
-                ]
-            )
+                ],
+            ),
         );
     }
 
@@ -519,122 +630,15 @@ class EventHelper extends Helper
 
         if (CEventMessage::Delete($exists['ID'])) {
             return true;
-        };
+        }
 
         throw new HelperException(
             Locale::getMessage(
                 'ERR_CANT_DELETE_EVENT_MESSAGE',
                 [
                     '#NAME#' => $fields['EVENT_NAME'] . ':' . $fields['SUBJECT'],
-                ]
-            )
+                ],
+            ),
         );
-    }
-
-    /**
-     * Добавляет тип почтового события
-     *
-     * @throws HelperException
-     */
-    public function addEventType(string $eventName, array $fields): int
-    {
-        $this->checkRequiredKeys($fields, ['LID', 'NAME']);
-        $fields['EVENT_NAME'] = $eventName;
-
-        $event = new CEventType;
-        $id = (int)$event->Add($fields);
-
-        if ($id) {
-            $this->outNotice(Locale::getMessage('EVENT_TYPE_CREATED', ['#NAME#' => $id]));
-            return $id;
-        }
-
-        $this->throwApplicationExceptionIfExists();
-        throw new HelperException(Locale::getMessage('ERR_EVENT_TYPE_NOT_ADDED', ['#NAME#' => $eventName]));
-    }
-
-    /**
-     * Добавляет почтовый шаблон
-     *
-     * @throws HelperException
-     */
-    public function addEventMessage(string $eventName, array $fields): int
-    {
-        $this->checkRequiredKeys($fields, ['LID', 'SUBJECT']);
-
-        $default = [
-            'ACTIVE'     => 'Y',
-            'EMAIL_FROM' => '#DEFAULT_EMAIL_FROM#',
-            'EMAIL_TO'   => '#EMAIL_TO#',
-            'BCC'        => '',
-            'BODY_TYPE'  => 'text',
-            'MESSAGE'    => '',
-        ];
-
-        $fields = array_merge($default, $fields);
-        $fields['EVENT_NAME'] = $eventName;
-
-        $event = new CEventMessage;
-        $id = (int)$event->Add($fields);
-
-        if ($id) {
-            $this->outNotice(Locale::getMessage('EVENT_MESSAGE_CREATED', ['#NAME#' => $id]));
-            return $id;
-        }
-
-        $this->throwApplicationExceptionIfExists();
-        throw new HelperException(
-            Locale::getMessage('ERR_EVENT_MESSAGE_NOT_ADDED', ['#NAME#' => $eventName])
-        );
-    }
-
-    protected function prepareEventMessage(array $item): array
-    {
-        $item['LID'] = $this->getEventMessageSites($item['ID']);
-        return $item;
-    }
-
-    /**
-     * @throws HelperException
-     */
-    protected function prepareEventSmsTemplate(array $item): array
-    {
-        $item['LID'] = $this->getEventSmsTemplateSites($item['ID']);
-        return $item;
-    }
-
-    protected function prepareExportEventType(array $item): array
-    {
-        $this->unsetKeys($item, [
-            'ID',
-            'EVENT_NAME',
-        ]);
-
-        return $item;
-    }
-
-    protected function prepareExportEventMessage(array $item): array
-    {
-        $this->unsetKeys($item, [
-            'ID',
-            'SITE_ID',
-            'TIMESTAMP_X',
-            'MESSAGE_PHP',
-            'EVENT_NAME',
-            'EVENT_MESSAGE_TYPE_ID',
-            'EVENT_MESSAGE_TYPE_NAME',
-            'EVENT_MESSAGE_TYPE_EVENT_NAME',
-        ]);
-
-        return $item;
-    }
-
-    protected function prepareExportEventSmsTemplate(array $item): array
-    {
-        $this->unsetKeys($item, [
-            'ID',
-            'EVENT_NAME',
-        ]);
-        return $item;
     }
 }

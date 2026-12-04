@@ -5,19 +5,18 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\ForumHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class ForumBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled(): bool
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Forum()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(ForumHelper::class));
 
-    protected function initialize()
-    {
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Forum'));
 
         $this->setTitle(implode(' ', [
@@ -26,7 +25,10 @@ class ForumBuilder extends VersionBuilder
 
         $this->setDescription(implode(PHP_EOL, [
             Locale::getMessage('DEVELOPER_NAME', ['#VALUE#' => '@temi4']),
-            Locale::getMessage('DEVELOPER_URI', ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/183']),
+            Locale::getMessage(
+                'DEVELOPER_URI',
+                ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/183'],
+            ),
             Locale::getMessage('BUILDER_ForumExport_Info'),
         ]));
 
@@ -38,30 +40,29 @@ class ForumBuilder extends VersionBuilder
      * @throws MigrationException
      * @throws RebuildException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $forumIds = $this->addFieldAndReturn('forum_ids', [
-            'title'    => Locale::getMessage('BUILDER_ForumExport_forum_ids'),
-            'width'    => 350,
-            'multiple' => 1,
-            'value'    => [],
-            'items'    => $this->getForumsSelect(),
-        ]);
+        $forumIds = $this->askField('forum_ids',
+            (new CheckboxListField(Locale::getMessage('BUILDER_ForumExport_forum_ids')))
+                ->setOptions($this->getForumsSelect(), 'ID', 'TITLE', 'GROUP_TITLE'),
+        );
 
         $forums = $helper->Forum()->exportForums($forumIds);
 
         if (empty($forums)) {
-            $this->rebuildField('forum_ids');
+            $this->resetField('forum_ids');
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('ForumExport'),
             [
                 'groups' => [],
                 'forums' => $forums,
-            ]
+            ],
         );
     }
 
@@ -79,12 +80,12 @@ class ForumBuilder extends VersionBuilder
 
         $items = $helper->ensureForumXmlIds($helper->getForums());
 
-        $items = array_map(function ($item) use ($groups) {
-            $item['GROUP_TITLE'] = $groups[$item['FORUM_GROUP_ID']] ?? Locale::getMessage('BUILDER_ForumExport_WithoutGroup');
+        return array_map(function ($item) use ($groups) {
+            $item['GROUP_TITLE'] = $groups[$item['FORUM_GROUP_ID']] ?? Locale::getMessage(
+                'BUILDER_ForumExport_WithoutGroup',
+            );
             $item['TITLE'] = '[' . $item['XML_ID'] . '] ' . $item['NAME'];
             return $item;
         }, $items);
-
-        return $this->createSelectWithGroups($items, 'ID', 'TITLE', 'GROUP_TITLE');
     }
 }

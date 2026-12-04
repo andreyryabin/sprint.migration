@@ -3,32 +3,31 @@
 namespace Sprint\Migration;
 
 use ReflectionClass;
+use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
+use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Exchange\ExchangeManager;
 use Sprint\Migration\Interfaces\RestartableInterface;
 use Sprint\Migration\Output\OutputTrait;
-use Sprint\Migration\Traits\HelperManagerTrait;
-use Sprint\Migration\Traits\OutTrait;
 use Sprint\Migration\Traits\RestartableTrait;
 use Sprint\Migration\Traits\VersionConfigTrait;
 
-class Version implements RestartableInterface
+abstract class Version implements RestartableInterface
 {
-    use HelperManagerTrait;
     use OutputTrait;
     use RestartableTrait;
     use VersionConfigTrait;
 
-    protected $author        = "";
-    protected $description   = "";
+    protected $author = "";
+    protected $description = "";
     protected $moduleVersion = "";
-    /**
-     * @deprecated Используете $this->checkRequiredVersions(['Version1','Version1'])
-     */
-    protected $requiredVersions = [];
+    private string $versionName;
+    private HelperManager $helperManager;
 
     /**
      * @throws MigrationException
+     * @throws RestartException
+     * @throws HelperException
      */
     public function up()
     {
@@ -37,6 +36,8 @@ class Version implements RestartableInterface
 
     /**
      * @throws MigrationException
+     * @throws RestartException
+     * @throws HelperException
      */
     public function down()
     {
@@ -59,35 +60,23 @@ class Version implements RestartableInterface
     }
 
     /**
-     * @deprecated
-     */
-    public function getRequiredVersions(): array
-    {
-        return $this->requiredVersions;
-    }
-
-    public function getVersionName(): string
-    {
-        return (new ReflectionClass($this))->getShortName();
-    }
-
-    /**
      * Метод проверяет установлены ли обязательные миграции и бросает исключение если нет
      * $versionNames = ['Version1','Version1'] или [Version1::class,Version2::class]
      *
      * @throws MigrationException
      */
-    public function checkRequiredVersions($versionNames): void
+    public function checkRequiredVersions(array $versionNames): void
     {
         (new VersionManager(
-            $this->getVersionConfig()
+            $this->getVersionConfig(),
+            $this->output,
         ))->checkRequiredVersions($versionNames);
     }
 
     /**
      * @throws MigrationException
      */
-    protected function getStorageManager($versionName = ''): StorageManager
+    protected function getStorageManager(string $versionName = ''): StorageManager
     {
         if (empty($versionName)) {
             $versionName = $this->getVersionName();
@@ -96,13 +85,26 @@ class Version implements RestartableInterface
         return new StorageManager('sprint_storage_default', $versionName);
     }
 
+    public function getVersionName(): string
+    {
+        return $this->versionName ??= (new ReflectionClass($this))->getShortName();
+    }
+
+    /**
+     * @throws MigrationException
+     */
     protected function getExchangeManager(): ExchangeManager
     {
         $dir = $this->getVersionConfig()->getVersionExchangeDir(
-            $this->getVersionName()
+            $this->getVersionName(),
         );
 
-        return new ExchangeManager($this, $dir);
+        return new ExchangeManager($this, $dir, $this->output);
+    }
+
+    protected function getHelperManager(): HelperManager
+    {
+        return $this->helperManager ??= new HelperManager($this->output);
     }
 }
 

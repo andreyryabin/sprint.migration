@@ -4,25 +4,19 @@ namespace Sprint\Migration\Helpers\Traits\UserOptions;
 
 use CIBlock;
 use Sprint\Migration\Exceptions\HelperException;
-use Sprint\Migration\Locale;
-use Sprint\Migration\Traits\HelperManagerTrait;
+use Sprint\Migration\Helpers\IblockHelper;
 
 trait IblockTrait
 {
-    use HelperManagerTrait;
-
-    private $titles       = [];
-    private $props        = [];
-    private $iblock       = [];
-    private $lastIblockId = 0;
+    private array $titles = [];
+    private array $props = [];
+    private array $iblock = [];
+    private int $lastIblockId = 0;
 
     /**
-     * @param $iblockId
-     *
      * @throws HelperException
-     * @return mixed
      */
-    public function exportElementForm($iblockId)
+    public function exportElementForm(int $iblockId): array
     {
         $this->initializeIblockVars($iblockId);
 
@@ -32,258 +26,11 @@ trait IblockTrait
     }
 
     /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function buildElementForm($iblockId, $formData = [])
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->buildForm($formData, [
-            'name' => 'form_element_' . $iblockId,
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function saveElementForm($iblockId, $formData = [])
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->saveForm($formData, [
-            'name' => 'form_element_' . $iblockId,
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $params
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function saveElementGrid($iblockId, $params = [])
-    {
-        return $this->saveGrid($this->getElementGridId($iblockId), $params);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $params
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function saveSectionGrid($iblockId, $params = [])
-    {
-        return $this->saveGrid($this->getSectionGridId($iblockId), $params);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return string
-     */
-    public function getElementGridId($iblockId)
-    {
-        $this->initializeIblockVars($iblockId);
-
-        if (CIBlock::GetAdminListMode($iblockId) == 'S') {
-            $prefix = defined('CATALOG_PRODUCT') ? 'tbl_product_admin_' : 'tbl_iblock_element_';
-        } else {
-            $prefix = defined('CATALOG_PRODUCT') ? 'tbl_product_list_' : 'tbl_iblock_list_';
-        }
-
-        //md5 тут выбран сознательно, так сохраняется настройка в битриксе
-        return $prefix . md5($this->iblock['IBLOCK_TYPE_ID'] . '.' . $iblockId);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return string
-     */
-    public function getSectionGridId($iblockId)
-    {
-        $this->initializeIblockVars($iblockId);
-
-        //md5 тут выбран сознательно, так сохраняется настройка в битриксе
-        return 'tbl_iblock_section_' . md5($this->iblock['IBLOCK_TYPE_ID'] . '.' . $iblockId);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function exportElementList($iblockId)
-    {
-        return $this->exportList([
-            'name' => $this->getElementGridId($iblockId),
-        ]);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function exportElementGrid($iblockId)
-    {
-        return $this->exportGrid($this->getElementGridId($iblockId));
-    }
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function exportSectionGrid($iblockId)
-    {
-        return $this->exportGrid($this->getSectionGridId($iblockId));
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $listData
-     *
      * @throws HelperException
      */
-    public function buildElementList($iblockId, $listData = [])
+    protected function initializeIblockVars(int $iblockId): bool
     {
-        $this->buildList($listData, [
-            'name' => $this->getElementGridId($iblockId),
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $listData
-     *
-     * @throws HelperException
-     */
-    public function saveElementList($iblockId, $listData = [])
-    {
-        $this->saveList($listData, [
-            'name' => $this->getElementGridId($iblockId),
-        ]);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function exportSectionForm($iblockId)
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->exportForm([
-            'name' => 'form_section_' . $iblockId,
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function buildSectionForm($iblockId, $formData = [])
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->buildForm($formData, [
-            'name' => 'form_section_' . $iblockId,
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $formData
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function saveSectionForm($iblockId, $formData = [])
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->saveForm($formData, [
-            'name' => 'form_section_' . $iblockId,
-        ]);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function exportSectionList($iblockId)
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->exportList([
-            'name' => $this->getSectionGridId($iblockId),
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $listData
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function buildSectionList($iblockId, $listData = [])
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->buildList($listData, [
-            'name' => $this->getSectionGridId($iblockId),
-        ]);
-    }
-
-    /**
-     * @param       $iblockId
-     * @param array $listData
-     *
-     * @throws HelperException
-     * @return mixed
-     */
-    public function saveSectionList($iblockId, $listData = [])
-    {
-        $this->initializeIblockVars($iblockId);
-
-        return $this->saveList($listData, [
-            'name' => $this->getSectionGridId($iblockId),
-        ]);
-    }
-
-    /**
-     * @param $iblockId
-     *
-     * @throws HelperException
-     * @return bool
-     */
-    protected function initializeIblockVars($iblockId)
-    {
-        $helper = $this->getHelperManager();
+        $iblockHelper = new IblockHelper();
 
         /** @compability */
         if (empty($iblockId)) {
@@ -294,14 +41,14 @@ trait IblockTrait
             return true;
         }
 
-        $iblock = $helper->Iblock()->getIblockIfExists($iblockId);
+        $iblock = $iblockHelper->getIblockIfExists($iblockId);
 
         $this->lastIblockId = $iblockId;
         $this->iblock = $iblock;
         $this->props = [];
         $this->titles = [];
 
-        $props = $helper->Iblock()->getProperties($iblockId);
+        $props = $iblockHelper->getProperties($iblockId);
         foreach ($props as $prop) {
             if (!empty($prop['CODE'])) {
                 $this->titles['PROPERTY_' . $prop['ID']] = $prop['NAME'];
@@ -324,7 +71,193 @@ trait IblockTrait
         return true;
     }
 
-    protected function prepareTitle($fieldCode, $fieldTitle = '')
+    /**
+     * @throws HelperException
+     */
+    public function buildElementForm(int $iblockId, array $formData = []): bool
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->buildForm($formData, [
+            'name' => 'form_element_' . $iblockId,
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveElementForm(int $iblockId, array $formData = []): bool
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->saveForm($formData, [
+            'name' => 'form_element_' . $iblockId,
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveElementGrid(int $iblockId, array $params = []): bool
+    {
+        return $this->saveGrid($this->getElementGridId($iblockId), $params);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getElementGridId(int $iblockId): string
+    {
+        $this->initializeIblockVars($iblockId);
+
+        if (CIBlock::GetAdminListMode($iblockId) == 'S') {
+            $prefix = defined('CATALOG_PRODUCT') ? 'tbl_product_admin_' : 'tbl_iblock_element_';
+        } else {
+            $prefix = defined('CATALOG_PRODUCT') ? 'tbl_product_list_' : 'tbl_iblock_list_';
+        }
+
+        //md5 тут выбран сознательно, так сохраняется настройка в битриксе
+        return $prefix . md5($this->iblock['IBLOCK_TYPE_ID'] . '.' . $iblockId);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveSectionGrid(int $iblockId, array $params = []): bool
+    {
+        return $this->saveGrid($this->getSectionGridId($iblockId), $params);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getSectionGridId(int $iblockId): string
+    {
+        $this->initializeIblockVars($iblockId);
+
+        //md5 тут выбран сознательно, так сохраняется настройка в битриксе
+        return 'tbl_iblock_section_' . md5($this->iblock['IBLOCK_TYPE_ID'] . '.' . $iblockId);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportElementList(int $iblockId): array
+    {
+        return $this->exportList([
+            'name' => $this->getElementGridId($iblockId),
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportElementGrid(int $iblockId): array
+    {
+        return $this->exportGrid($this->getElementGridId($iblockId));
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportSectionGrid(int $iblockId): array
+    {
+        return $this->exportGrid($this->getSectionGridId($iblockId));
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function buildElementList(int $iblockId, array $listData = []): void
+    {
+        $this->buildList($listData, [
+            'name' => $this->getElementGridId($iblockId),
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveElementList(int $iblockId, array $listData = []): void
+    {
+        $this->saveList($listData, [
+            'name' => $this->getElementGridId($iblockId),
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportSectionForm(int $iblockId): array
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->exportForm([
+            'name' => 'form_section_' . $iblockId,
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function buildSectionForm(int $iblockId, array $formData = []): bool
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->buildForm($formData, [
+            'name' => 'form_section_' . $iblockId,
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveSectionForm(int $iblockId, array $formData = []): bool
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->saveForm($formData, [
+            'name' => 'form_section_' . $iblockId,
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportSectionList(int $iblockId): array
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->exportList([
+            'name' => $this->getSectionGridId($iblockId),
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function buildSectionList(int $iblockId, array $listData = []): bool
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->buildList($listData, [
+            'name' => $this->getSectionGridId($iblockId),
+        ]);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveSectionList(int $iblockId, array $listData = []): bool
+    {
+        $this->initializeIblockVars($iblockId);
+
+        return $this->saveList($listData, [
+            'name' => $this->getSectionGridId($iblockId),
+        ]);
+    }
+
+    protected function prepareTitle(string $fieldCode, string $fieldTitle = ''): string
     {
         if (!empty($fieldTitle)) {
             return $fieldTitle;
@@ -337,19 +270,16 @@ trait IblockTrait
         return $fieldCode;
     }
 
-    protected function transformCode($fieldCode)
+    protected function revertCodesFromColumns($columns): array
     {
-        if (str_starts_with($fieldCode, 'PROPERTY_')) {
-            $fieldCode = substr($fieldCode, 9);
-            foreach ($this->props as $prop) {
-                if ($prop['CODE'] == $fieldCode) {
-                    $fieldCode = $prop['ID'];
-                    break;
-                }
+        if (!is_array($columns)) {
+            $columns = explode(',', $columns);
+            foreach ($columns as $index => $columnCode) {
+                $columns[$index] = $this->revertCode($columnCode);
             }
-            $fieldCode = 'PROPERTY_' . $fieldCode;
+            return array_values($columns);
         }
-        return $fieldCode;
+        return $columns;
     }
 
     protected function revertCode($fieldCode)
@@ -367,18 +297,6 @@ trait IblockTrait
         return $fieldCode;
     }
 
-    protected function revertCodesFromColumns($columns)
-    {
-        if (!is_array($columns)) {
-            $columns = explode(',', $columns);
-            foreach ($columns as $index => $columnCode) {
-                $columns[$index] = $this->revertCode($columnCode);
-            }
-            return array_values($columns);
-        }
-        return $columns;
-    }
-
     protected function transformCodesToColumns($columns)
     {
         if (is_array($columns)) {
@@ -390,7 +308,22 @@ trait IblockTrait
         return $columns;
     }
 
-    protected function transformCustomNames($customNames)
+    protected function transformCode($fieldCode)
+    {
+        if (str_starts_with($fieldCode, 'PROPERTY_')) {
+            $fieldCode = substr($fieldCode, 9);
+            foreach ($this->props as $prop) {
+                if ($prop['CODE'] == $fieldCode) {
+                    $fieldCode = $prop['ID'];
+                    break;
+                }
+            }
+            $fieldCode = 'PROPERTY_' . $fieldCode;
+        }
+        return $fieldCode;
+    }
+
+    protected function transformCustomNames($customNames): array
     {
         $result = [];
         if (is_array($customNames)) {
@@ -401,7 +334,7 @@ trait IblockTrait
         return $result;
     }
 
-    protected function revertCustomNames($customNames)
+    protected function revertCustomNames($customNames): array
     {
         $result = [];
         if (is_array($customNames)) {

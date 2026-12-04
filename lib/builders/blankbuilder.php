@@ -2,18 +2,14 @@
 
 namespace Sprint\Migration\Builders;
 
+use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class BlankBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
-    {
-        return true;
-    }
-
-    protected function initialize()
+    protected function initialize(): void
     {
         $this->setTitle(Locale::getMessage('BUILDER_Version1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Tools'));
@@ -21,15 +17,15 @@ class BlankBuilder extends VersionBuilder
         $this->addVersionFields();
     }
 
-    protected function execute()
+    /**
+     * @throws MigrationException
+     */
+    protected function execute(): void
     {
-        $template = $this->getVersionConfig()->getVal('migration_template');
-        if ($template && is_file(Module::getDocRoot() . $template)) {
-            $template = Module::getDocRoot() . $template;
-        } else {
-            $template = Module::getModuleTemplateFile('version');
-        }
-
-        $this->createVersionFile($template, [], false);
+        $this->createVersionFile(
+            Module::getModuleTemplateFile('version'),
+            [],
+            false,
+        );
     }
 }

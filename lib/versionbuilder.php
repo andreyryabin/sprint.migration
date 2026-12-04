@@ -4,6 +4,10 @@ namespace Sprint\Migration;
 
 use Sprint\Migration\Enum\VersionEnum;
 use Sprint\Migration\Exceptions\MigrationException;
+use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Fields\StringField;
+use Sprint\Migration\Fields\TextareaField;
 use Sprint\Migration\Traits\CurrentUserTrait;
 
 abstract class VersionBuilder extends Builder
@@ -12,63 +16,47 @@ abstract class VersionBuilder extends Builder
 
     protected function addVersionFields(): void
     {
-        $this->addField(
-            'prefix', [
-                'title' => Locale::getMessage('FORM_PREFIX'),
-                'value' => $this->getVersionConfig()->getVal('version_prefix'),
-                'width' => 250,
-            ]
+        $this->showField('prefix',
+            (new StringField(Locale::getMessage('FORM_PREFIX')))
+                ->setDefaultValue($this->getVersionConfig()->getVal('version_prefix'))
+                ->setPlaceholder(Locale::getMessage('CONFIG_version_prefix'))
+                ->setSize(35)
+                ->setInPlan(false),
         );
 
-        $this->addField(
-            'description', [
-                'title'  => Locale::getMessage('FORM_DESCR'),
-                'width'  => 350,
-                'height' => 40,
-            ]
+        $this->showField('description',
+            (new TextareaField())
+                ->setTitle(Locale::getMessage('FORM_DESCR'))
+                ->setCols(35)
+                ->setRows(4)
+                ->setInPlan(false),
         );
     }
 
-    protected function purifyPrefix(string $prefix = ''): string
+    /**
+     * @throws RebuildException
+     */
+    protected function confirmCreateVersion(): void
     {
-        $prefix = trim($prefix);
-        if (empty($prefix)) {
-            $prefix = $this->getVersionConfig()->getVal('version_prefix');
-            $prefix = trim($prefix);
-        }
-
-        $prefix = preg_replace("/[^a-z0-9_]/i", '', $prefix);
-        if (empty($prefix) || preg_match('/^\d/', $prefix)) {
-            return 'Version';
-        }
-
-        return $prefix;
-    }
-
-    protected function addslashes(string $descr = ''): string
-    {
-        return addslashes(strip_tags(trim($descr)));
-    }
-
-    protected function getVersionName(): string
-    {
-        if (!isset($this->params['~version_name'])) {
-            $this->params['~version_name'] = $this->createVersionName();
-        }
-        return $this->params['~version_name'];
-    }
-
-    protected function createVersionName(): string
-    {
-        return strtr(
-            $this->getVersionConfig()->getVal('version_name_template'),
-            [
-                '#NAME#'      => $this->purifyPrefix($this->getFieldValue('prefix')),
-                '#TIMESTAMP#' => $this->getTimestamp(
-                    $this->getVersionConfig()->getVal('version_timestamp_format')
-                ),
-            ]
+        $confirm = $this->askField('confirm',
+            (new RadioListField(Locale::getMessage('CONFIRM_CREATE')))
+                ->addOption('y', Locale::getMessage('CONFIRM_CREATE_YES'))
+                ->addOption('n', Locale::getMessage('CONFIRM_CREATE_NO'))
+                ->setInPlan(false),
         );
+
+        if (strtolower($confirm) !== 'y') {
+            $this->resetBuilder();
+        }
+    }
+
+    protected function getVersionPlan(): string
+    {
+        $lines = [$this->getTitle()];
+        foreach ($this->getFields() as $code => $field) {
+            $lines[] = $field->planValue($this->getFieldValue($code));
+        }
+        return implode(PHP_EOL, array_filter($lines));
     }
 
     /**
@@ -76,19 +64,19 @@ abstract class VersionBuilder extends Builder
      */
     protected function createVersionFile(
         string $templateFile,
-        array  $templateVars = [],
-        bool   $markAsInstalled = true
-    ): string
-    {
-        $templateVars['description'] = $this->addslashes(
-            $this->getFieldValue('description')
-        );
-        $templateVars['author'] = $this->addslashes(
-            $this->getCurrentUserLogin()
-        );
-        if (empty($templateVars['version'])) {
-            $templateVars['version'] = $this->getVersionName();
-        }
+        array $templateVars = [],
+        bool $markAsInstalled = true,
+    ): string {
+        $desc = array_filter([
+            $this->getFieldValue('description'),
+            $this->getVersionPlan(),
+        ]);
+
+        $templateVars['description'] = $this->purifyText(implode(PHP_EOL, $desc));
+
+        $templateVars['author'] = $this->purifyText($this->getCurrentUserLogin());
+
+        $templateVars['version'] ??= $this->getVersionName();
 
         [$extendUse, $extendClass] = explode(' as ', $this->getVersionConfig()->getVal('migration_extend_class'));
         $extendUse = trim($extendUse);
@@ -107,44 +95,61 @@ abstract class VersionBuilder extends Builder
 
         if (!is_file($templateFile)) {
             throw new MigrationException(
-                Locale::getMessage(
-                    'ERR_TEMPLATE_NOT_FOUND', [
-                        '#NAME#' => $templateFile,
-                    ]
-                )
+                Locale::getMessage('ERR_TEMPLATE_NOT_FOUND', ['#NAME#' => $templateFile]),
             );
         }
 
         $fileName = $this->getVersionConfig()->getVersionFile($templateVars['version']);
-        $fileContent = $this->renderFile($templateFile, $templateVars);
 
-        file_put_contents($fileName, $fileContent);
+        $fileContent = Module::createTemplateContent($templateFile, $templateVars);
 
-        if (!is_file($fileName)) {
+        if (!file_put_contents($fileName, $fileContent) || !is_file($fileName)) {
             throw new MigrationException(
-                Locale::getMessage(
-                    'ERR_CANT_CREATE_FILE', [
-                        '#NAME#' => $fileName,
-                    ]
-                )
+                Locale::getMessage('ERR_CANT_CREATE_FILE', ['#NAME#' => $fileName]),
             );
         }
 
         $this->outSuccess(
-            Locale::getMessage(
-                'CREATED_SUCCESS',
-                [
-                    '#VERSION#' => $templateVars['version'],
-                ]
-            )
+            Locale::getMessage('CREATED_SUCCESS', ['#VERSION#' => $templateVars['version']]),
         );
 
         if ($markAsInstalled) {
-            $vm = new VersionManager($this->getVersionConfig());
-            $vm->markMigration($templateVars['version'], VersionEnum::STATUS_INSTALLED);
+            $entity = $this->getVersionManager()->getVersionByName($templateVars['version']);
+            $this->getVersionManager()->markMigration($entity, VersionEnum::STATUS_INSTALLED);
         }
 
         return $templateVars['version'];
+    }
+
+    protected function getVersionName(): string
+    {
+        if (!isset($this->params['~version_name'])) {
+            $this->params['~version_name'] = $this->createVersionName();
+        }
+        return $this->params['~version_name'];
+    }
+
+    protected function createVersionName(): string
+    {
+        $tpl = $this->getVersionConfig()->getVal('version_name_template');
+        $format = $this->getVersionConfig()->getVal('version_timestamp_format');
+        $ts = $this->getTimestamp($format);
+        $prefix = $this->purifyPrefix($this->getFieldValue('prefix'));
+
+        return strtr($tpl, ['#NAME#' => $prefix, '#TIMESTAMP#' => $ts]);
+    }
+
+    protected function purifyText(string $text): string
+    {
+        return strip_tags(trim($text));
+    }
+
+    protected function purifyPrefix(string $prefix): string
+    {
+        if ($this->getVersionConfig()->isVersionPrefix($prefix)){
+            return $prefix;
+        }
+        return $this->getVersionConfig()->getVal('version_prefix');
     }
 
     protected function getTimestamp($versionTimestampFormat): string
@@ -156,10 +161,13 @@ abstract class VersionBuilder extends Builder
         return $ts;
     }
 
+    /**
+     * @throws MigrationException
+     */
     protected function getVersionExchangeDir(): string
     {
         return $this->getVersionConfig()->getVersionExchangeDir(
-            $this->getVersionName()
+            $this->getVersionName(),
         );
     }
 }

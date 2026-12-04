@@ -9,6 +9,7 @@ use Bitrix\Main\ORM\Data\DataManager;
 use Bitrix\Main\ORM\Fields\ExpressionField;
 use Exception;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait HlblockElementTrait
@@ -38,7 +39,7 @@ trait HlblockElementTrait
 
             $dataManager = $entity->getDataClass();
 
-            return ($dataManager instanceof DataManager) ? $dataManager : (new $dataManager);
+            return ($dataManager instanceof DataManager) ? $dataManager : (new $dataManager());
         } catch (Exception $e) {
             throw new HelperException($e->getMessage(), $e->getCode(), $e);
         }
@@ -72,27 +73,6 @@ trait HlblockElementTrait
     /**
      * @throws HelperException
      */
-    public function getElementIfExists($hlblockName, array $filter): array
-    {
-        $element = $this->getElement($hlblockName, $filter);
-        if (!empty($element['ID'])) {
-            return $element;
-        }
-
-        throw new HelperException(
-            Locale::getMessage(
-                'ERR_ERR_HLBLOCK_ELEMENT_NOT_FOUND',
-                [
-                    '#HLBLOCK_ID#' => $hlblockName,
-                    '#ELEMENT_ID#' => print_r($filter, true),
-                ]
-            )
-        );
-    }
-
-    /**
-     * @throws HelperException
-     */
     public function getElementsCount($hlblockName, array $filter = [])
     {
         $dataManager = $this->getDataManager($hlblockName);
@@ -104,7 +84,7 @@ trait HlblockElementTrait
                     'runtime' => [
                         new ExpressionField('CNT', 'COUNT(*)'),
                     ],
-                ]
+                ],
             )->fetch();
 
             return ($item) ? $item['CNT'] : 0;
@@ -126,7 +106,8 @@ trait HlblockElementTrait
      */
     public function saveElementWithEqualKeys(string|int $hlblockName, array $fields, array $equalKeys): int
     {
-        $filter = $this->makeEqualFilter($fields, $equalKeys);
+        $this->checkRequiredKeys($fields, $equalKeys);
+        $filter = ArrayHelper::makeEqualFilter($fields, $equalKeys);
 
         $elementId = $this->getElementId($hlblockName, $filter);
 
@@ -143,16 +124,7 @@ trait HlblockElementTrait
     public function getElementId($hlblockName, array $filter): int
     {
         $item = $this->getElement($hlblockName, $filter);
-        return (int)($item['ID'] ?? 0);
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function getElementIdIfExists($hlblockName, array $filter): int
-    {
-        $item = $this->getElementIfExists($hlblockName, $filter);
-        return (int)($item['ID'] ?? 0);
+        return (int) ($item['ID'] ?? 0);
     }
 
     /**
@@ -193,6 +165,36 @@ trait HlblockElementTrait
         } catch (Exception $e) {
             throw new HelperException($e->getMessage(), $e->getCode(), $e);
         }
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getElementIdIfExists($hlblockName, array $filter): int
+    {
+        $item = $this->getElementIfExists($hlblockName, $filter);
+        return (int) ($item['ID'] ?? 0);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getElementIfExists($hlblockName, array $filter): array
+    {
+        $element = $this->getElement($hlblockName, $filter);
+        if (!empty($element['ID'])) {
+            return $element;
+        }
+
+        throw new HelperException(
+            Locale::getMessage(
+                'ERR_HLBLOCK_ELEMENT_NOT_FOUND',
+                [
+                    '#HLBLOCK_ID#' => $hlblockName,
+                    '#ELEMENT_ID#' => var_export($filter, true),
+                ],
+            ),
+        );
     }
 
     /**

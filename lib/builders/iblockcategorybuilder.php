@@ -5,22 +5,18 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class IblockCategoryBuilder extends VersionBuilder
 {
-    /**
-     * @return bool
-     */
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Iblock()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_IblockCategoryExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_IblockCategoryExport2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));
@@ -33,33 +29,31 @@ class IblockCategoryBuilder extends VersionBuilder
      * @throws RebuildException
      * @throws MigrationException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
+        $exhelper = $this->getExchangeHelpers();
 
-        $iblockId = $this->addFieldAndReturn(
-            'iblock_id',
-            [
-                'title'       => Locale::getMessage('BUILDER_IblockCategoryExport_IblockId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'items'       => $this->getHelperManager()->IblockExchange()->getIblocksStructure(),
-            ]
+        $iblockId = (int) $this->askField('iblock_id',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockCategoryExport_IblockId')))
+                ->setOptions($exhelper->IblockExchange()->getIblocksSelect(), 'ID', 'TITLE', 'GROUP'),
         );
 
         $iblock = $helper->Iblock()->exportIblock($iblockId);
         if (empty($iblock)) {
-            $this->rebuildField('iblock_id');
+            $this->resetField('iblock_id');
         }
 
         $sectionTree = $helper->Iblock()->exportSectionsTree($iblockId);
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('IblockCategoryExport'),
             [
                 'iblock'      => $iblock,
                 'sectionTree' => $sectionTree,
-            ]
+            ],
         );
     }
 }

@@ -7,27 +7,25 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Exchange\RestartableWriter;
-use Sprint\Migration\Helpers\IblockExchangeHelper;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Fields\StringField;
+use Sprint\Migration\Fields\TextareaField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class IblockElementsBuilder extends VersionBuilder
 {
-    const UPDATE_METHOD_NOT    = 'not';
-    const UPDATE_METHOD_CODE   = 'code';
+    const UPDATE_METHOD_ADD = 'add';
+    const UPDATE_METHOD_CODE = 'code';
     const UPDATE_METHOD_XML_ID = 'xml_id';
 
-    /**
-     * @return bool
-     */
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Iblock()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_IblockElementsExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_IblockElementsExport2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));
@@ -41,9 +39,9 @@ class IblockElementsBuilder extends VersionBuilder
      * @throws RestartException
      * @throws HelperException
      */
-    protected function execute()
+    protected function execute(): void
     {
-        $exhelper = $this->getHelperManager()->IblockExchange();
+        $exhelper = $this->getExchangeHelpers()->IblockExchange();
 
         $iblockId = $this->getFieldValueIblockId();
 
@@ -53,15 +51,17 @@ class IblockElementsBuilder extends VersionBuilder
         $exportFields = $this->getFieldValueExportFields($iblockId, $updateMethod, $exportFilter);
         $exportProps = $this->getFieldValueExportProps($iblockId);
 
+        $this->confirmCreateVersion();
+
         (new RestartableWriter($this, $this->getVersionExchangeDir()))
             ->setExchangeResource('iblock_elements.xml')
             ->execute(
                 attributesFn: fn() => $exhelper->getWriterAttributes(
-                    $iblockId
+                    $iblockId,
                 ),
                 totalCountFn: fn() => $exhelper->getWriterRecordsCount(
                     $iblockId,
-                    $exportFilter
+                    $exportFilter,
                 ),
                 recordsFn: fn($offset, $limit) => $exhelper->getWriterRecordsTag(
                     $offset,
@@ -69,71 +69,42 @@ class IblockElementsBuilder extends VersionBuilder
                     $iblockId,
                     $exportFilter,
                     $exportFields,
-                    $exportProps
+                    $exportProps,
                 ),
                 progressFn: fn($value, $totalCount) => $this->outProgress(
-                    'Progress: ',
+                    Locale::getMessage('PROGRESS'),
                     $value,
-                    $totalCount
-                )
+                    $totalCount,
+                ),
             );
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('IblockElementsExport'),
             [
                 'updateMethod' => $updateMethod,
-            ]
+            ],
         );
     }
 
     /**
+     * @throws HelperException
      * @throws RebuildException
      */
-    protected function getFieldValueExportProps($iblockId)
+    protected function getFieldValueIblockId(): int
     {
-        $iblockExchangeHelper = new IblockExchangeHelper;
+        $exhelper = $this->getExchangeHelpers();
 
-        $propsMode = $this->addFieldAndReturn(
-            'props_mode',
-            [
-                'title'  => Locale::getMessage('BUILDER_IblockElementsExport_Properties'),
-                'width'  => 250,
-                'select' => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectAll'),
-                        'value' => 'all',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectNone'),
-                        'value' => 'none',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectSome'),
-                        'value' => 'some',
-                    ],
-                ],
-            ]
+        $iblockId = (int) $this->askField('iblock_id',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockElementsExport_IblockId')))
+                ->setOptions($exhelper->IblockExchange()->getIblocksSelect(), 'ID', 'TITLE', 'GROUP'),
         );
 
-        if ($propsMode == 'some') {
-            $exportProps = $this->addFieldAndReturn(
-                'export_props',
-                [
-                    'title'    => Locale::getMessage('BUILDER_IblockElementsExport_Properties'),
-                    'width'    => 250,
-                    'multiple' => 1,
-                    'value'    => [],
-                    'select'   => $iblockExchangeHelper->getIblockPropertiesStructure($iblockId),
-                ]
-            );
-        } elseif ($propsMode == 'all') {
-            $exportProps = $iblockExchangeHelper->getIblockPropertiesStructure($iblockId);
-            $exportProps = array_column($exportProps, 'value');
-        } else {
-            $exportProps = [];
+        $iblock = $exhelper->IblockExchange()->exportIblock($iblockId);
+        if (empty($iblock)) {
+            $this->resetField('iblock_id');
         }
 
-        return $exportProps;
+        return $iblockId;
     }
 
     /**
@@ -141,68 +112,46 @@ class IblockElementsBuilder extends VersionBuilder
      */
     protected function getFieldValueExportFilter(): array
     {
-        $filterMode = $this->addFieldAndReturn(
-            'filter_mode',
-            [
-                'title'  => Locale::getMessage('BUILDER_IblockElementsExport_Filter'),
-                'width'  => 250,
-                'select' => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectAll'),
-                        'value' => 'all',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockElementsExport_SelectSomeId'),
-                        'value' => 'list_id',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockElementsExport_SelectSomeXmlId'),
-                        'value' => 'list_xml_id',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockElementsExport_SelectSomeSectionId'),
-                        'value' => 'list_section_id',
-                    ],
-                ],
-            ]
+        $filterMode = $this->askField('filter_mode',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockElementsExport_Filter')))
+                ->setInPlanForValues('all')
+                ->addOption('all', Locale::getMessage('BUILDER_SelectAll'))
+                ->addOption('list_id', Locale::getMessage('BUILDER_IblockElementsExport_SelectSomeId'))
+                ->addOption('list_xml', Locale::getMessage('BUILDER_IblockElementsExport_SelectSomeXmlId'))
+                ->addOption('list_sid', Locale::getMessage('BUILDER_IblockElementsExport_SelectSomeSectionId')),
         );
 
         if ($filterMode == 'list_id') {
-            $filterIds = $this->addFieldAndReturn(
-                'export_filter_list_id', [
-                    'title'  => Locale::getMessage('BUILDER_IblockElementsExport_FilterListId'),
-                    'width'  => 350,
-                    'height' => 40,
-                ]
+            $filterIds = $this->askField('export_filter_list_id',
+                (new TextareaField(Locale::getMessage('BUILDER_IblockElementsExport_FilterListId')))
+                    ->setPlaceholder(Locale::getMessage('BY_SPACE_NUMERIC'))
+                    ->explodeToNumeric()
+                    ->setCols(35)
+                    ->setRows(4),
             );
 
-            $exportFilter = [
-                'ID' => $this->explodeString($filterIds),
-            ];
-        } elseif ($filterMode == 'list_section_id') {
-            $filterSectionId = $this->addFieldAndReturn(
-                'export_filter_list_section_id', [
-                    'title' => Locale::getMessage('BUILDER_IblockElementsExport_FilterListSectionId'),
-                    'width' => 100,
-                ]
+            $exportFilter = ['ID' => $filterIds];
+        } elseif ($filterMode == 'list_sid') {
+            $filterSectionId = (int) $this->askField('export_filter_list_sid',
+                (new StringField(Locale::getMessage('BUILDER_IblockElementsExport_FilterListSectionId')))
+                    ->setSize(10),
             );
 
-            $exportFilter = [
-                'IBLOCK_SECTION_ID' => (int)$filterSectionId,
-            ];
-        } elseif ($filterMode == 'list_xml_id') {
-            $filterXmlIds = $this->addFieldAndReturn(
-                'export_filter_list_xml_id',
-                [
-                    'title'  => Locale::getMessage('BUILDER_IblockElementsExport_FilterListXmlId'),
-                    'width'  => 350,
-                    'height' => 40,
-                ]
+            if ($filterSectionId <= 0) {
+                $this->resetField('export_filter_list_sid');
+            }
+
+            $exportFilter = ['IBLOCK_SECTION_ID' => $filterSectionId];
+        } elseif ($filterMode == 'list_xml') {
+            $filterXmlIds = $this->askField('export_filter_list_xml',
+                (new TextareaField(Locale::getMessage('BUILDER_IblockElementsExport_FilterListXmlId')))
+                    ->setPlaceholder(Locale::getMessage('BY_SPACE_NUMERIC'))
+                    ->explodeToStrings()
+                    ->setCols(35)
+                    ->setRows(4),
             );
 
-            $exportFilter = [
-                'XML_ID' => $this->explodeString($filterXmlIds),
-            ];
+            $exportFilter = ['XML_ID' => $filterXmlIds];
         } else {
             $exportFilter = [];
         }
@@ -213,50 +162,41 @@ class IblockElementsBuilder extends VersionBuilder
     /**
      * @throws RebuildException
      */
+    protected function getFieldValueUpdateMethod()
+    {
+        return $this->askField('update_method',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockElementsExport_UpdateMethod')))
+                ->addOption(self::UPDATE_METHOD_ADD, Locale::getMessage('BUILDER_IblockElementsExport_NotUpdate'))
+                ->addOption(self::UPDATE_METHOD_CODE,
+                    Locale::getMessage('BUILDER_IblockElementsExport_SaveElementByCode'))
+                ->addOption(self::UPDATE_METHOD_XML_ID,
+                    Locale::getMessage('BUILDER_IblockElementsExport_SaveElementByXmlId')),
+        );
+    }
+
+    /**
+     * @throws RebuildException
+     */
     protected function getFieldValueExportFields($iblockId, $updateMethod = false, $exportFilter = [])
     {
-        $iblockExchangeHelper = new IblockExchangeHelper;
+        $exhelper = $this->getExchangeHelpers()->IblockExchange();
 
-        $fieldsMode = $this->addFieldAndReturn(
-            'fields_mode',
-            [
-                'title'  => Locale::getMessage('BUILDER_IblockElementsExport_Fields'),
-                'width'  => 250,
-                'select' => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectAll'),
-                        'value' => 'all',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectNone'),
-                        'value' => 'none',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_SelectSome'),
-                        'value' => 'some',
-                    ],
-                ],
-            ]
+        $fieldsMode = $this->askField('fields_mode',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockElementsExport_Fields')))
+                ->setInPlanForValues('all', 'none')
+                ->addOption('all', Locale::getMessage('BUILDER_SelectAll'))
+                ->addOption('none', Locale::getMessage('BUILDER_SelectNone'))
+                ->addOption('some', Locale::getMessage('BUILDER_SelectSome')),
         );
 
         if ($fieldsMode == 'some') {
-            $exportFields = $this->addFieldAndReturn(
-                'export_filter', [
-                    'title'    => Locale::getMessage('BUILDER_IblockElementsExport_Fields'),
-                    'width'    => 250,
-                    'multiple' => 1,
-                    'value'    => [],
-                    'select'   => $iblockExchangeHelper->getIblockElementFieldsStructure(
-                        iblockId: $iblockId,
-                        withShowCounter: true
-                    ),
-                ]
+            $exportFields = $this->askField('export_filter',
+                (new CheckboxListField(Locale::getMessage('BUILDER_IblockElementsExport_Fields')))
+                    ->setOptions($exhelper->getIblockElementFieldsSelect($iblockId, true), 'ID', 'TITLE'),
             );
         } elseif ($fieldsMode == 'all') {
-            $exportFields = $iblockExchangeHelper->getIblockElementFieldsStructure(
-                iblockId: $iblockId,
-            );
-            $exportFields = array_column($exportFields, 'value');
+            $exportFields = $exhelper->getIblockElementFieldsSelect($iblockId);
+            $exportFields = array_column($exportFields, 'ID');
         } else {
             $exportFields = [];
         }
@@ -282,55 +222,35 @@ class IblockElementsBuilder extends VersionBuilder
     }
 
     /**
-     * @throws HelperException
      * @throws RebuildException
+     * @throws HelperException
      */
-    protected function getFieldValueIblockId(): int
+    protected function getFieldValueExportProps($iblockId)
     {
-        $iblockExchangeHelper = new IblockExchangeHelper;
+        $exhelper = $this->getExchangeHelpers()->IblockExchange();
 
-        $iblockId = $this->addFieldAndReturn(
-            'iblock_id', [
-                'title'       => Locale::getMessage('BUILDER_IblockElementsExport_IblockId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'items'       => $iblockExchangeHelper->getIblocksStructure(),
-            ]
+        $propsMode = $this->askField('props_mode',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockElementsExport_Properties')))
+                ->setInPlanForValues('all', 'none')
+                ->addOption('all', Locale::getMessage('BUILDER_SelectAll'))
+                ->addOption('none', Locale::getMessage('BUILDER_SelectNone'))
+                ->addOption('some', Locale::getMessage('BUILDER_SelectSome')),
         );
 
-        $iblock = $iblockExchangeHelper->exportIblock($iblockId);
-        if (empty($iblock)) {
-            $this->rebuildField('iblock_id');
+        if ($propsMode == 'some') {
+            $exportProps = $this->askField('export_props',
+                (new CheckboxListField(Locale::getMessage('BUILDER_IblockElementsExport_Properties')))
+                    ->setOptions($exhelper->getIblockPropertiesSelect($iblockId), 'CODE', 'TITLE'),
+            );
+        } elseif ($propsMode == 'all') {
+            $exportProps = $exhelper->getIblockPropertiesSelect($iblockId);
+            $exportProps = array_column($exportProps, 'CODE');
+        } else {
+            $exportProps = [];
         }
 
-        return (int)$iblockId;
+        return $exportProps;
     }
 
-    /**
-     * @throws RebuildException
-     */
-    protected function getFieldValueUpdateMethod()
-    {
-        return $this->addFieldAndReturn(
-            'update_method', [
-                'title'       => Locale::getMessage('BUILDER_IblockElementsExport_UpdateMethod'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockElementsExport_NotUpdate'),
-                        'value' => self::UPDATE_METHOD_NOT,
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockElementsExport_SaveElementByCode'),
-                        'value' => self::UPDATE_METHOD_CODE,
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockElementsExport_SaveElementByXmlId'),
-                        'value' => self::UPDATE_METHOD_XML_ID,
-                    ],
-                ],
-            ]
-        );
-    }
+
 }

@@ -8,7 +8,6 @@ use Sprint\Migration\Builders\BlogBuilder;
 use Sprint\Migration\Builders\BlogPostBuilder;
 use Sprint\Migration\Builders\BlogUserTypeEntitiesBuilder;
 use Sprint\Migration\Builders\CacheCleanerBuilder;
-use Sprint\Migration\Builders\CultureBuilder;
 use Sprint\Migration\Builders\EventBuilder;
 use Sprint\Migration\Builders\FormBuilder;
 use Sprint\Migration\Builders\ForumBuilder;
@@ -21,13 +20,11 @@ use Sprint\Migration\Builders\IblockElementsBuilder;
 use Sprint\Migration\Builders\IblockPropertyBuilder;
 use Sprint\Migration\Builders\IblockPropertyDeleteBuilder;
 use Sprint\Migration\Builders\LanguageBuilder;
-use Sprint\Migration\Builders\MarkerBuilder;
 use Sprint\Migration\Builders\MedialibElementsBuilder;
 use Sprint\Migration\Builders\OptionBuilder;
 use Sprint\Migration\Builders\OrderPropertiesBuilder;
 use Sprint\Migration\Builders\SaleDiscountBuilder;
 use Sprint\Migration\Builders\SubscribeBuilder;
-use Sprint\Migration\Builders\TransferBuilder;
 use Sprint\Migration\Builders\UserGroupBuilder;
 use Sprint\Migration\Builders\UserOptionsBuilder;
 use Sprint\Migration\Builders\UserTypeEntitiesBuilder;
@@ -40,6 +37,7 @@ class VersionConfig
     private string $name;
     private array $values;
     private string $path;
+    private array $checkedVersionNames = [];
 
     /**
      * @throws MigrationException
@@ -49,128 +47,6 @@ class VersionConfig
         $this->name = $name;
         $this->path = $path;
         $this->values = $this->makeValues($values);
-    }
-
-    public function getName(): string
-    {
-        return $this->name;
-    }
-
-    public function getTitle(): string
-    {
-        return sprintf('%s (%s)', $this->getVal('title'), $this->name);
-    }
-
-    public function getValues(): array
-    {
-        return $this->values;
-    }
-
-    public function getPath(): string
-    {
-        return $this->path;
-    }
-
-    public function getSort(): int
-    {
-        $sort = (int)$this->getVal('sort', 200);
-
-        return ($this->getName() == VersionEnum::CONFIG_DEFAULT) ? 100 : $sort;
-    }
-
-    public function getVal(string $name, mixed $default = ''): mixed
-    {
-        return $this->values[$name] ?? $default;
-    }
-
-    public function humanValues(): array
-    {
-        $human = [];
-
-        foreach ($this->getValues() as $key => $val) {
-            if ($val === true || $val === false) {
-                $val = ($val) ? 'yes' : 'no';
-                $val = Locale::getMessage('CONFIG_' . $val);
-            } elseif (is_array($val)) {
-                $fres = [];
-                foreach ($val as $fkey => $fval) {
-                    $fres[] = '[' . $fkey . '] => ' . $fval;
-                }
-                $val = implode(PHP_EOL, $fres);
-            } elseif (is_object($val)) {
-                $val = get_class($val);
-            }
-            $human[$key] = (string)$val;
-        }
-        return $human;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function getVersionExchangeDir(string $versionName): string
-    {
-        $this->tryVersionName($versionName);
-
-        return $this->getVal('exchange_dir') . '/' . $versionName . '_files/';
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function getVersionFile(string $versionName): string
-    {
-        $this->tryVersionName($versionName);
-
-        return $this->getVal('migration_dir') . '/' . $versionName . '.php';
-    }
-
-    public function checkVersionName(string $versionName): bool
-    {
-        //имя версии долджно быть валидным названием php-класса
-        //первый символ: буква или подчёркивание
-        //далее любые буквы, цифры, подчёркивания
-        //не должно содержать разделителей пути
-        return ($versionName && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $versionName));
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function tryVersionName(string $versionName): void
-    {
-        if (
-            !$this->checkVersionName($versionName) ||
-            !$this->getVersionTimestamp($versionName)
-        ) {
-            throw new MigrationException('Invalid version name');
-        }
-    }
-
-    public function getVersionTimestamp(string $versionName): string
-    {
-        $pattern = $this->getVal('version_timestamp_pattern');
-
-        $matches = [];
-        if (preg_match($pattern, $versionName, $matches)) {
-            return end($matches);
-        }
-
-        return '';
-    }
-
-    public function getWebDir(): string
-    {
-        $dir = $this->getVal('migration_dir');
-        if (str_starts_with($dir, Module::getDocRoot())) {
-            return substr($dir, strlen(Module::getDocRoot()));
-        }
-        return '';
-    }
-
-    public function getLogger()
-    {
-        return $this->getVal('logger', null);
     }
 
     /**
@@ -210,18 +86,18 @@ class VersionConfig
             }
         }
 
-        if (empty($values['version_prefix'])) {
+        if (empty($values['version_prefix']) || !$this->isVersionPrefix($values['version_prefix'])) {
             $values['version_prefix'] = 'Version';
         }
 
         if (isset($values['show_admin_interface'])) {
-            $values['show_admin_interface'] = (bool)$values['show_admin_interface'];
+            $values['show_admin_interface'] = (bool) $values['show_admin_interface'];
         } else {
             $values['show_admin_interface'] = true;
         }
 
         if (isset($values['console_auth_events_disable'])) {
-            $values['console_auth_events_disable'] = (bool)$values['console_auth_events_disable'];
+            $values['console_auth_events_disable'] = (bool) $values['console_auth_events_disable'];
         } else {
             $values['console_auth_events_disable'] = true;
         }
@@ -252,7 +128,7 @@ class VersionConfig
         }
 
         $values['version_timestamp_pattern'] = $this->maskToRegex(
-            $values['version_timestamp_format']
+            $values['version_timestamp_format'],
         );
 
         if (empty($values['migration_hash_algo'])) {
@@ -298,8 +174,6 @@ class VersionConfig
             'MedialibElementsBuilder'     => MedialibElementsBuilder::class,
             'BlankBuilder'                => BlankBuilder::class,
             'CacheCleanerBuilder'         => CacheCleanerBuilder::class,
-            'MarkerBuilder'               => MarkerBuilder::class,
-            'TransferBuilder'             => TransferBuilder::class,
         ];
     }
 
@@ -324,5 +198,186 @@ class VersionConfig
         throw new MigrationException("Config version_timestamp_format has unsupported format");
     }
 
+    public function getTitle(): string
+    {
+        return sprintf('%s (%s)', $this->getVal('title'), $this->name);
+    }
+
+    public function getVal(string $name, mixed $default = ''): mixed
+    {
+        return $this->values[$name] ?? $default;
+    }
+
+    public function getPath(): string
+    {
+        return $this->path;
+    }
+
+    public function getSort(): int
+    {
+        $sort = (int) $this->getVal('sort', 200);
+
+        return ($this->getName() == VersionEnum::CONFIG_DEFAULT) ? 100 : $sort;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function humanValues(): array
+    {
+        $human = [];
+
+        foreach ($this->getValues() as $key => $val) {
+            if ($val === true || $val === false) {
+                $val = Locale::getMessage(($val) ? 'LABEL_YES' : 'LABEL_NO');
+            } elseif (is_array($val)) {
+                $fres = [];
+                foreach ($val as $fkey => $fval) {
+                    $fres[] = '[' . $fkey . '] => ' . $fval;
+                }
+                $val = implode(PHP_EOL, $fres);
+            } elseif (is_object($val)) {
+                $val = get_class($val);
+            }
+            $human[$key] = (string) $val;
+        }
+        return $human;
+    }
+
+    public function getValues(): array
+    {
+        return $this->values;
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function getVersionExchangeDir(string $versionName): string
+    {
+        $this->checkVersionName($versionName);
+
+        return $this->getVal('exchange_dir') . '/' . $versionName . '_files/';
+    }
+
+    public function isVersionName(string $versionName): bool
+    {
+        try {
+            $this->checkVersionName($versionName);
+            return true;
+        } catch (MigrationException) {
+            return false;
+        }
+    }
+
+    public function isVersionStatus(string $status): bool
+    {
+        try {
+            $this->checkVersionStatus($status);
+            return true;
+        } catch (MigrationException) {
+            return false;
+        }
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function checkVersionStatus(string $status): void
+    {
+        $all = [
+            VersionEnum::STATUS_NEW,
+            VersionEnum::STATUS_INSTALLED,
+            VersionEnum::STATUS_UNKNOWN,
+        ];
+
+        if (!in_array($status, $all)) {
+            throw new MigrationException('Invalid version status');
+        }
+    }
+
+
+    /**
+     * Имя версии долджно быть валидным названием php-класса
+     * первый символ: буква или подчёркивание,
+     * далее любые буквы, цифры, подчёркивания, без разделителей пути
+     * @throws MigrationException
+     */
+    public function checkVersionName(string $versionName): void
+    {
+        if (isset($this->checkedVersionNames[$versionName])) {
+            return;
+        }
+
+        if (!$versionName || !$this->isVersionPrefix($versionName)) {
+            throw new MigrationException('Invalid version name');
+        }
+
+        $pattern = $this->getVal('version_timestamp_pattern');
+        $matches = [];
+        if (!preg_match($pattern, $versionName, $matches)) {
+            throw new MigrationException('Invalid version timestamp');
+        }
+
+        $this->checkedVersionNames[$versionName] = end($matches);
+    }
+
+    public function isVersionPrefix(string $prefix): bool
+    {
+        return preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $prefix);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function getVersionTimestamp(string $versionName): string
+    {
+        $this->checkVersionName($versionName);
+
+        return $this->checkedVersionNames[$versionName];
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function getVersionFile(string $versionName): string
+    {
+        $this->checkVersionName($versionName);
+
+        return $this->getVal('migration_dir') . '/' . $versionName . '.php';
+    }
+
+    public function getWebDir(): string
+    {
+        $dir = $this->getVal('migration_dir');
+        if (str_starts_with($dir, Module::getDocRoot())) {
+            return substr($dir, strlen(Module::getDocRoot()));
+        }
+        return '';
+    }
+
+    public function getLogger()
+    {
+        return $this->getVal('logger', null);
+    }
+
+    public function getBuilders(): array
+    {
+        return $this->getVal('version_builders', []);
+    }
+
+    public function getActualTimestamp(): string
+    {
+        return date($this->getVal('version_timestamp_format'), time() - 8 * 3600);
+    }
+
+    public function showAdminInterface(): bool
+    {
+        return $this->getVal('show_admin_interface', true);
+    }
 
 }

@@ -1,0 +1,453 @@
+/* colors */
+.sp-blue {
+    color: #00a
+}
+
+.sp-green {
+    color: #080;
+}
+
+.sp-red {
+    color: #a00;
+}
+
+.sp-yellow {
+    color: #aa0;
+}
+
+.sp-pink {
+    color: #ea00ff;
+}
+
+.sp-bold {
+    font-weight: bold;
+    color: #000
+}
+
+.sp-list-item {
+    margin-left: 15px;
+    list-style-type: none;
+    position: relative;
+    color: #333;
+}
+
+.sp-list-item::before {
+    content: "-";
+    position: absolute;
+    left: -12px;
+    color: #999;
+    font-weight: 500;
+}
+
+.sp-list-item .sp-bold {
+    font-weight: 600;
+    color: #222;
+}
+
+.sp-col {
+    background-color: #f5f9f9;
+    border: 1px solid;
+    border-color: #c4ced2 #dce7ed #dce7ed;
+    padding: 10px;
+    -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+    min-height: 55px;
+}
+
+.sp-col-p0 {
+    padding: 0;
+}
+
+.sp-col-p5 {
+    padding: 5px;
+}
+
+.sp-col:after {
+    content: '';
+    display: block;
+    clear: both;
+}
+
+.sp-col.sp-white {
+    background: #fff;
+}
+
+.sp-builder_list,
+.sp-builder_sticky {
+    padding: 10px;
+}
+
+.sp-migration_list,
+.sp-migration_log {
+    padding: 10px 0 10px 10px;
+    overflow-y: auto;
+    min-height: 300px;
+    max-height: 600px;
+}
+
+.sp-relative {
+    position: relative;
+}
+
+.sp-sticky {
+    position: sticky;
+    top: 10px
+}
+
+.sp-w120 {
+    width: 120px;
+}
+
+.sp-noblock_body {
+    display: block;
+}
+
+.sp-builder_group {
+    margin-bottom: 5px;
+}
+
+.sp-builder_caption {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.sp-builder_title {
+    cursor: pointer;
+    padding: 5px 0;
+}
+
+.sp-builder_title:hover {
+    background: #eee;
+}
+
+.sp-builder_title.sp-active {
+    background: #ccc;
+}
+
+.sp-separator {
+    display: block;
+    padding: 10px;
+}
+
+.sp-table {
+    /*display: table;*/
+    width: 100%;
+}
+
+.sp-table .sp-row1,
+.sp-table .sp-row2,
+.sp-table .sp-row3 {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    /*display: table-row;*/
+}
+
+.sp-table .sp-row1 .sp-col {
+    /*display: table-cell;*/
+    /*vertical-align: top;*/
+    width: 100%;
+}
+
+.sp-table .sp-row2 .sp-col {
+    /*display: table-cell;*/
+    /*vertical-align: top;*/
+    width: 50%;
+    /*float: left;*/
+    /*width: 350px;*/
+}
+
+.sp-table .sp-row3 .sp-col {
+    /*display: table-cell;*/
+    /*vertical-align: top;*/
+    /*float: left;*/
+    width: 33%;
+}
+
+.sp-table:after,
+.sp-clear:after {
+    content: '';
+    display: block;
+    clear: both;
+}
+
+table.sp-config {
+    border-collapse: collapse;
+}
+
+table.sp-config td {
+    padding: 5px;
+}
+
+table.sp-migration_table {
+    border-collapse: collapse;
+}
+
+td.sp-migration_table_content {
+    vertical-align: top;
+    text-align: left;
+}
+
+td.sp-migration_table_buttons {
+    white-space: nowrap;
+    /*text-align: right;*/
+    vertical-align: top;
+    width: 35px;
+    padding: 0 10px 0 0;
+}
+
+.sp-migration_log > div,
+.sp-migration_table_content > div {
+    white-space: pre-line;
+    margin-bottom: 5px;
+}
+
+.sp-migration_table_content > div.sp-v-labels {
+    margin-bottom: 0;
+}
+
+.sp-v-labels .sp-label {
+    margin: 0 5px 5px 0;
+}
+
+
+.sp-v-desc {
+    white-space: pre-line;
+    background-color: #f9f9f9;
+    border-left: 3px solid #e0e0e0;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.sp-v-labels {
+    margin-bottom: 12px;
+}
+
+.sp-v-file, .sp-v-record {
+    color: #666;
+}
+
+/* Список внутри описания */
+
+.sp-search {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+        -ms-flex-align: center;
+            align-items: center;
+    -webkit-box-pack: justify;
+        -ms-flex-pack: justify;
+            justify-content: space-between;
+}
+
+.sp-search_filter {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+        -ms-flex-align: center;
+            align-items: center;
+}
+
+.sp-search_filter > div {
+    margin-right: 2px;
+}
+
+.sp-item-installed,
+.sp-item-new,
+.sp-item-unknown {
+    text-decoration: none;
+}
+
+.sp-item-installed,
+.sp-item-installed:link,
+.sp-item-installed:hover,
+.sp-item-installed:visited,
+a.sp-item-installed,
+a.sp-item-installed:link,
+a.sp-item-installed:hover,
+a.sp-item-installed:visited {
+    color: #080;
+}
+
+.sp-item-new,
+.sp-item-new:link,
+.sp-item-new:hover,
+.sp-item-new:visited,
+a.sp-item-new,
+a.sp-item-new:link,
+a.sp-item-new:hover,
+a.sp-item-new:visited {
+    color: #a00;
+}
+
+.sp-item-unknown,
+.sp-item-unknown:link,
+.sp-item-unknown:hover,
+.sp-item-unknown:visited,
+a.sp-item-unknown,
+a.sp-item-unknown:link,
+a.sp-item-unknown:hover,
+a.sp-item-unknown:visited {
+    color: #00a;
+}
+
+
+.sp-label {
+    padding: 0 10px;
+    background: #eee;
+    color: #000;
+    border-radius: 4px;
+    border-bottom: 1px solid #555;
+    border-right: 1px solid #555;
+    cursor: default;
+    display: inline-block;
+}
+
+.sp-label-blue {
+    background: #d1d1ff;
+    border-bottom: 1px solid #00a;
+    border-right: 1px solid #00a;
+}
+
+.sp-label-pink {
+    background: #ffbbff;
+    border-bottom: 1px solid #ea00ff;
+    border-right: 1px solid #ea00ff;
+}
+
+.sp-label-green {
+    background: #a7e7a7;
+    border-bottom: 1px solid #080;
+    border-right: 1px solid #080;
+}
+
+.sp-label-yellow {
+    background: #ffcc00;
+    border-bottom: 1px solid #999;
+    border-right: 1px solid #999;
+}
+
+.sp-label-red {
+    background: #fdbaba;
+    color: #000;
+    border-bottom: 1px solid #b00;
+    border-right: 1px solid #b00;
+}
+
+.sp-selector_row {
+    margin-bottom: 10px;
+}
+
+.sp-selector_row:last-child {
+    margin-bottom: 0;
+}
+
+.sp-selector_row label {
+    display: block;
+}
+
+.sp-builder_form > div {
+    margin-bottom: 10px;
+}
+
+.sp-builder-title {
+}
+
+.sp-field-required {
+    font-weight: bold;
+}
+
+.sp-builder-note {
+    white-space: pre-line;
+    border-radius: 4px;
+    border: 1px solid;
+    border-color: #d3c6a3 #cabc90 #c1b37f #c9bc8f;
+    -webkit-box-shadow: inset 0 1px 0 #fff;
+            box-shadow: inset 0 1px 0 #fff;
+    color: #716536;
+    background: #e6e5be;
+    display: inline-block;
+    font-size: 13px;
+    line-height: 18px;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    padding: 15px 30px 15px 18px;
+    position: relative;
+}
+
+#bx-admin-prefix #migration_container .adm-info-message {
+    margin: 5px 0 5px 0;
+}
+
+.sp-disabled {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.sp-wait {
+    display: inline-block;
+    background: url("/bitrix/js/main/core/images/wait.gif") 10px center no-repeat scroll rgb(252, 247, 209);
+    border: 1px solid rgb(225, 181, 45);
+    color: black;
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 11px;
+    padding: 7px 18px 9px 38px;
+    text-align: center;
+    border-radius: 4px;
+    margin-left: 2px;
+}
+
+.sp-progress {
+    display: inline-block;
+    background: rgb(252, 247, 209);
+    border: 1px solid rgb(225, 181, 45);
+    color: black;
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 11px;
+    padding: 7px 10px 9px;
+    text-align: center;
+    border-radius: 4px;
+}
+
+.sp-migration_buttons .sp-progress,
+.sp-builder_buttons .sp-progress
+{
+    margin: 2px;
+}
+
+.sp-tabs_tabs {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-wrap: wrap;
+        flex-wrap: wrap;
+    border-bottom: 1px solid #c4ced2;
+    -webkit-box-align: end;
+        -ms-flex-align: end;
+            align-items: flex-end;
+}
+
+.sp-tabs_tab {
+    cursor: pointer;
+    padding: 10px;
+    background: #fff;
+    margin-right: 5px;
+    border-radius: 4px 4px 0 0;
+    border: 1px solid;
+    border-color: #d2dbdd #bec6c8;
+    border-bottom: none;
+    -webkit-box-shadow: inset 0 1px 0 0 #fff;
+            box-shadow: inset 0 1px 0 0 #fff;
+    -webkit-user-select: none;
+       -moz-user-select: none;
+        -ms-user-select: none;
+            user-select: none;
+}
+
+.sp-tabs_tab_selected {
+    background: #e3ecee;
+    font-weight: bold;
+    padding: 12px 10px;
+}

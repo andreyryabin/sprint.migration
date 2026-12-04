@@ -1,18 +1,17 @@
 # Миграции для разработчиков (1С-Битрикс) #
-[![Latest Stable Version](https://poser.pugx.org/andreyryabin/sprint.migration/v/stable.svg)](https://packagist.org/packages/andreyryabin/sprint.migration/)
-[![Total Downloads](https://img.shields.io/packagist/dt/andreyryabin/sprint.migration.svg?style=flat)](https://packagist.org/packages/andreyryabin/sprint.migration)
-
-Помогает переносить изменения между нескольким копиями проекта.
-
-Все изменения для базы данных пишутся в файлы миграций, эти файлы, как и весь код проекта, хранятся в системе контроля версий (например git) и попадают в копии разработчиков, после чего им необходимо выполнить установку новых миграций, чтобы обновить бд.
-
-Работать можно как через консоль, так и через админку.
 
 * Маркетплейс: [http://marketplace.1c-bitrix.ru/solutions/sprint.migration/](http://marketplace.1c-bitrix.ru/solutions/sprint.migration/)
 * Composer: [https://packagist.org/packages/andreyryabin/sprint.migration](https://packagist.org/packages/andreyryabin/sprint.migration)
 * Документация: [https://github.com/andreyryabin/sprint.migration/wiki](https://github.com/andreyryabin/sprint.migration/wiki)
 * Материалы: [https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/](https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/)
 * Группа в телеграм: [https://t.me/sprint_migration_bitrix](https://t.me/sprint_migration_bitrix)
+
+## Зачем это нужно?
+https://github.com/andreyryabin/sprint.migration/wiki/
+
+## Как обновиться до 6.0
+https://github.com/andreyryabin/sprint.migration/wiki/Обновление-до-версии-6
+
 
 Особая благодарность
 -------------------------
@@ -39,26 +38,22 @@
 }
 
 ```
-Работа в консоли
--------------------------
-[https://github.com/andreyryabin/sprint.migration/wiki/Работа-в-консоли](https://github.com/andreyryabin/sprint.migration/wiki/Работа-в-консоли)
-
 
 Скриншоты
 -------------------------
-Админка миграций
+### Админка миграций
 ![bitrix-sprint-migration-1.png](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bitrix-sprint-migration-1.png)
 
-Формы создания миграций
+### Формы создания миграций
 ![bitrix-sprint-migration-2.png](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bitrix-sprint-migration-2.png)
 
+### Создание миграции в консоли
+![bitrix-sprint-migration-5.png](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bitrix-sprint-migration-5.png)
 
 Полезные ссылки
 -------------------------
-[Миграции шаблонов бизнес-процессов для Битрикс24. Вот что для этого нужно](https://habr.com/ru/companies/ibs/articles/788566/)
-
-[Миграции конфигурации Битрикс24 CRM: как мы перестали делать это руками](https://habr.com/ru/articles/1036734/)
-
-[Обновление Битрикса через миграции: как не словить инсульт, нажимая «Обновить»](https://habr.com/ru/companies/agima/articles/1037296/)
+* [Миграции шаблонов бизнес-процессов для Битрикс24. Вот что для этого нужно](https://habr.com/ru/companies/ibs/articles/788566/)
+* [Миграции конфигурации Битрикс24 CRM: как мы перестали делать это руками](https://habr.com/ru/articles/1036734/)
+* [Обновление Битрикса через миграции: как не словить инсульт, нажимая «Обновить»](https://habr.com/ru/companies/agima/articles/1037296/)
 
 

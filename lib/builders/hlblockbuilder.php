@@ -5,19 +5,19 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\HlblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class HlblockBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Hlblock()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(HlblockHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_HlblockExport1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Hlblock'));
 
@@ -29,50 +29,27 @@ class HlblockBuilder extends VersionBuilder
      * @throws RebuildException
      * @throws MigrationException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
+        $exhelper = $this->getExchangeHelpers();
 
-        $hlblockId = $this->addFieldAndReturn(
-            'hlblock_id',
-            [
-                'title'       => Locale::getMessage('BUILDER_HlblockExport_HlblockId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => $this->getHelperManager()->HlblockExchange()->getHlblocksStructure(),
-            ]
+        $hlblockId = $this->askField('hlblock_id',
+            (new RadioListField(Locale::getMessage('BUILDER_HlblockExport_HlblockId')))
+                ->setOptions($exhelper->HlblockExchange()->getHlblocksSelect(), 'ID', 'TITLE'),
         );
 
         $hlblock = $helper->Hlblock()->exportHlblock($hlblockId);
         if (empty($hlblockId)) {
-            $this->rebuildField('hlblock_id');
+            $this->resetField('hlblock_id');
         }
 
-        $what = $this->addFieldAndReturn(
-            'what', [
-                'title'    => Locale::getMessage('BUILDER_HlblockExport_What'),
-                'width'    => 250,
-                'multiple' => 1,
-                'value'    => [],
-                'select'   => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_HlblockExport_WhatHlblock'),
-                        'value' => 'hlblock',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_HlblockExport_WhatHlblockFields'),
-                        'value' => 'hlblockFields',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_HlblockExport_WhatHlblockUserOptions'),
-                        'value' => 'hlblockUserOptions',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_HlblockExport_WhatHlblockPermissions'),
-                        'value' => 'hlblockPermissions',
-                    ],
-                ],
-            ]
+        $what = $this->askField('what',
+            (new CheckboxListField(Locale::getMessage('BUILDER_HlblockExport_What')))
+                ->addOption('hlblock', Locale::getMessage('BUILDER_HlblockExport_WhatHlblock'))
+                ->addOption('hlblockFields', Locale::getMessage('BUILDER_HlblockExport_WhatHlblockFields'))
+                ->addOption('hlblockUserOptions', Locale::getMessage('BUILDER_HlblockExport_WhatHlblockUserOptions'))
+                ->addOption('hlblockPermissions', Locale::getMessage('BUILDER_HlblockExport_WhatHlblockPermissions')),
         );
 
         $hlblockExport = false;
@@ -97,6 +74,8 @@ class HlblockBuilder extends VersionBuilder
             $exportElementList = $helper->UserOptions()->exportHlblockList($hlblockId);
         }
 
+        $this->confirmCreateVersion();
+
         $this->createVersionFile(
             Module::getModuleTemplateFile('HlblockExport'),
             [
@@ -106,7 +85,7 @@ class HlblockBuilder extends VersionBuilder
                 'hlblockPermissions' => $hlblockPermissions,
                 'exportElementForm'  => $exportElementForm,
                 'exportElementList'  => $exportElementList,
-            ]
+            ],
         );
     }
 }

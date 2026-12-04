@@ -53,7 +53,7 @@ trait HlblockGroupTrait
                 continue;
             }
 
-            $groupId = (int)substr($item['ACCESS_CODE'], 1);
+            $groupId = (int) substr($item['ACCESS_CODE'], 1);
             if (empty($groupId)) {
                 continue;
             }
@@ -112,7 +112,7 @@ trait HlblockGroupTrait
                             'HL_ID'       => $hlblockId,
                             'TASK_ID'     => $taskId,
                             'ACCESS_CODE' => 'G' . $groupId,
-                        ]
+                        ],
                     );
                 }
             }

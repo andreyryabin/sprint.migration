@@ -5,19 +5,19 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class IblockBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Iblock()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_IblockExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_IblockExport2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));
@@ -30,57 +30,29 @@ class IblockBuilder extends VersionBuilder
      * @throws RebuildException
      * @throws MigrationException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
+        $exhelper = $this->getExchangeHelpers();
 
-        $iblockId = $this->addFieldAndReturn(
-            'iblock_id', [
-                'title'       => Locale::getMessage('BUILDER_IblockExport_IblockId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'items'       => $this->getHelperManager()->IblockExchange()->getIblocksStructure(),
-            ]
+        $iblockId = (int) $this->askField('iblock_id',
+            (new RadioListField(Locale::getMessage('BUILDER_IblockExport_IblockId')))
+                ->setOptions($exhelper->IblockExchange()->getIblocksSelect(), 'ID', 'TITLE', 'GROUP'),
         );
 
         $iblock = $helper->Iblock()->exportIblock($iblockId);
         if (empty($iblock)) {
-            $this->rebuildField('iblock_id');
+            $this->resetField('iblock_id');
         }
 
-        $what = $this->addFieldAndReturn(
-            'what', [
-                'title'    => Locale::getMessage('BUILDER_IblockExport_What'),
-                'width'    => 250,
-                'multiple' => 1,
-                'value'    => [],
-                'select'   => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockExport_WhatIblockType'),
-                        'value' => 'iblockType',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockExport_WhatIblock'),
-                        'value' => 'iblock',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockExport_WhatIblockFields'),
-                        'value' => 'iblockFields',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockExport_WhatIblockProperties'),
-                        'value' => 'iblockProperties',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockExport_WhatIblockUserOptions'),
-                        'value' => 'iblockUserOptions',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_IblockExport_WhatIblockPermissions'),
-                        'value' => 'iblockPermissions',
-                    ],
-                ],
-            ]
+        $what = $this->askField('what',
+            (new CheckboxListField(Locale::getMessage('BUILDER_IblockExport_What')))
+                ->addOption('iblockType', Locale::getMessage('BUILDER_IblockExport_WhatIblockType'))
+                ->addOption('iblock', Locale::getMessage('BUILDER_IblockExport_WhatIblock'))
+                ->addOption('iblockFields', Locale::getMessage('BUILDER_IblockExport_WhatIblockFields'))
+                ->addOption('iblockProperties', Locale::getMessage('BUILDER_IblockExport_WhatIblockProperties'))
+                ->addOption('iblockUserOptions', Locale::getMessage('BUILDER_IblockExport_WhatIblockUserOptions'))
+                ->addOption('iblockPermissions', Locale::getMessage('BUILDER_IblockExport_WhatIblockPermissions')),
         );
 
         $iblockExport = false;
@@ -107,16 +79,11 @@ class IblockBuilder extends VersionBuilder
         }
 
         if (in_array('iblockProperties', $what)) {
-            $struct = $this->getHelperManager()->IblockExchange()->getIblockPropertiesStructure($iblockId);
-            if (!empty($struct)) {
-                $exportProps = $this->addFieldAndReturn(
-                    'export_props', [
-                        'title'    => Locale::getMessage('BUILDER_IblockExport_Properties'),
-                        'width'    => 250,
-                        'multiple' => 1,
-                        'value'    => [],
-                        'select'   => $struct,
-                    ]
+            $propertiesSelect = $exhelper->IblockExchange()->getIblockPropertiesSelect($iblockId);
+            if (!empty($propertiesSelect)) {
+                $exportProps = $this->askField('export_props',
+                    (new CheckboxListField(Locale::getMessage('BUILDER_IblockExport_Properties')))
+                        ->setOptions($propertiesSelect, 'CODE', 'TITLE'),
                 );
 
                 $iblockProperties = $helper->Iblock()->exportProperties($iblockId);
@@ -124,7 +91,7 @@ class IblockBuilder extends VersionBuilder
                     $iblockProperties,
                     function ($item) use ($exportProps) {
                         return in_array($item['CODE'], $exportProps);
-                    }
+                    },
                 );
             }
         }
@@ -151,6 +118,8 @@ class IblockBuilder extends VersionBuilder
             $exportSectionGrid = $helper->UserOptions()->exportSectionGrid($iblockId);
         }
 
+        $this->confirmCreateVersion();
+
         $this->createVersionFile(
             Module::getModuleTemplateFile('IblockExport'),
             [
@@ -167,7 +136,7 @@ class IblockBuilder extends VersionBuilder
                 'exportSectionList'   => $exportSectionList,
                 'exportElementGrid'   => $exportElementGrid,
                 'exportSectionGrid'   => $exportSectionGrid,
-            ]
+            ],
         );
     }
 }

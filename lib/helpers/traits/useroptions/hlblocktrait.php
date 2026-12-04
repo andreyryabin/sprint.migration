@@ -10,36 +10,6 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function getHlblockGridId($hlblockId): string
-    {
-        $tableName = (new HlblockHelper())->getHlblockTableName($hlblockId);
-
-        if (empty($tableName)) {
-            throw new HelperException(
-                sprintf('Highload-block "%s" not found', $hlblockId)
-            );
-        }
-
-        return 'tbl_' . $tableName;
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function getHlblockFormId($hlblockId): string
-    {
-        if (empty($hlblockId)) {
-            throw new HelperException(
-                sprintf('Highload-block "%s" not found', $hlblockId)
-            );
-        }
-
-        return 'hlrow_edit_' . $hlblockId;
-    }
-
-    /**
-     * @throws HelperException
-     */
     public function exportHlblockList($hlblockId)
     {
         return $this->exportList([
@@ -50,14 +20,33 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function buildHlblockList($hlblockId, $listData = [])
+    public function getHlblockGridId($hlblockId): string
+    {
+        $tableName = (new HlblockHelper())->getHlblockTableName($hlblockId);
+
+        if (empty($tableName)) {
+            throw new HelperException(
+                sprintf('Highload-block "%s" not found', $hlblockId),
+            );
+        }
+
+        return 'tbl_' . $tableName;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function buildHlblockList($hlblockId, $listData = []): bool
     {
         return $this->buildList($listData, [
             'name' => $this->getHlblockGridId($hlblockId),
         ]);
     }
 
-    public function saveHlblockList($hlblockId, $listData = [])
+    /**
+     * @throws HelperException
+     */
+    public function saveHlblockList($hlblockId, $listData = []): bool
     {
         return $this->saveList($listData, [
             'name' => $this->getHlblockGridId($hlblockId),
@@ -67,7 +56,7 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function exportHlblockForm($hlblockId)
+    public function exportHlblockForm($hlblockId): array
     {
         return $this->exportForm([
             'name' => $this->getHlblockFormId($hlblockId),
@@ -77,7 +66,21 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function buildHlblockForm($hlblockId, $formData = [])
+    public function getHlblockFormId($hlblockId): string
+    {
+        if (empty($hlblockId)) {
+            throw new HelperException(
+                sprintf('Highload-block "%s" not found', $hlblockId),
+            );
+        }
+
+        return 'hlrow_edit_' . $hlblockId;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function buildHlblockForm($hlblockId, $formData = []): void
     {
         $this->buildForm($formData, [
             'name' => $this->getHlblockFormId($hlblockId),
@@ -87,7 +90,7 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function saveHlblockForm($hlblockId, $formData = [])
+    public function saveHlblockForm($hlblockId, $formData = []): void
     {
         $this->saveForm($formData, [
             'name' => $this->getHlblockFormId($hlblockId),

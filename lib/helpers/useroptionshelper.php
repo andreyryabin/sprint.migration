@@ -56,12 +56,22 @@ class UserOptionsHelper extends Helper
     use HlblockTrait;
 
     /**
-     * @param array $params
-     *
      * @throws HelperException
-     * @return array|bool|mixed
      */
-    public function exportList($params = [])
+    public function saveList(array $data = [], array $params = []): bool
+    {
+        $exists = $this->exportList($params);
+        if ($this->checkDiff($exists, $data)) {
+            return $this->buildList($data, $params);
+        }
+
+        return true;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function exportList(array $params = []): array
     {
         $this->checkRequiredKeys($params, ['name']);
 
@@ -70,14 +80,12 @@ class UserOptionsHelper extends Helper
                 'name'     => '',
                 'category' => 'list',
             ],
-            $params
+            $params,
         );
 
         $option = CUserOptions::GetOption(
             $params['category'],
             $params['name'],
-            false,
-            false
         );
 
         if (!$option || empty($option['columns'])) {
@@ -90,7 +98,7 @@ class UserOptionsHelper extends Helper
                 'order'     => 'desc',
                 'by'        => 'timestamp_x',
             ],
-            $option
+            $option,
         );
 
         $option['columns'] = $this->revertCodesFromColumns($option['columns']);
@@ -99,13 +107,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $data
-     * @param array $params
-     *
      * @throws HelperException
-     * @return bool
      */
-    public function buildList($data = [], $params = [])
+    public function buildList(array $data = [], array $params = []): bool
     {
         $this->checkRequiredKeys($params, ['name']);
 
@@ -124,7 +128,7 @@ class UserOptionsHelper extends Helper
                 'name'     => '',
                 'category' => 'list',
             ],
-            $params
+            $params,
         );
 
         $data = array_merge(
@@ -134,7 +138,7 @@ class UserOptionsHelper extends Helper
                 'order'     => 'desc',
                 'by'        => 'timestamp_x',
             ],
-            $data
+            $data,
         );
 
         if (empty($data) || empty($data['columns'])) {
@@ -151,14 +155,14 @@ class UserOptionsHelper extends Helper
 
         CUserOptions::DeleteOptionsByName(
             $params['category'],
-            $params['name']
+            $params['name'],
         );
 
         CUserOptions::SetOption(
             $params['category'],
             $params['name'],
             $value,
-            true
+            true,
         );
 
         $this->outNotice(Locale::getMessage('USER_OPTION_LIST_CREATED', ['#NAME#' => $params['name']]));
@@ -166,32 +170,25 @@ class UserOptionsHelper extends Helper
         return true;
     }
 
-    /**
-     * @param array $data
-     * @param array $params
-     *
-     * @throws HelperException
-     * @return bool
-     */
-    public function saveList($data = [], $params = [])
+    public function saveGrid(string $gridId, array $params = []): bool
     {
-        $exists = $this->exportList($params);
-        if ($this->checkDiff($exists, $data)) {
-            return $this->buildList($data, $params);
+        $exists = $this->exportGrid($gridId);
+        if ($this->checkDiff($exists, $params)) {
+            return $this->buildGrid($gridId, $params);
         }
 
         return true;
     }
 
-    public function exportGrid($gridId)
+    public function exportGrid(string $gridId): array
     {
         $params = CUserOptions::GetOption(
             "main.interface.grid",
             $gridId,
-            []
+            [],
         );
         if (!empty($params)) {
-            $options = (new CGridOptions($gridId))->GetOptions();
+            $options = (array) (new CGridOptions($gridId))->GetOptions();
 
             foreach ($options['views'] as $viewCode => $view) {
                 $view['columns'] = $this->revertCodesFromColumns($view['columns']);
@@ -204,7 +201,7 @@ class UserOptionsHelper extends Helper
         return [];
     }
 
-    public function buildGrid($gridId, $options = [])
+    public function buildGrid(string $gridId, array $options = []): bool
     {
         foreach ($options['views'] as $viewCode => $view) {
             $view['columns'] = $this->transformCodesToColumns($view['columns']);
@@ -214,36 +211,35 @@ class UserOptionsHelper extends Helper
 
         CUserOptions::DeleteOptionsByName(
             'main.interface.grid',
-            $gridId
+            $gridId,
         );
         CUserOptions::setOption(
             "main.interface.grid",
             $gridId,
             $options,
-            true
+            true,
         );
 
         $this->outNotice(Locale::getMessage('USER_OPTION_GRID_CREATED', ['#NAME#' => $gridId]));
         return true;
     }
 
-    public function saveGrid($gridId, $params = [])
+    /**
+     * @throws HelperException
+     */
+    public function saveForm(array $formData = [], array $params = []): bool
     {
-        $exists = $this->exportGrid($gridId);
-        if ($this->checkDiff($exists, $params)) {
-            return $this->buildGrid($gridId, $params);
+        $exists = $this->exportForm($params);
+        if ($this->checkDiff($exists, $formData, true)) {
+            return $this->buildForm($formData, $params);
         }
-
         return true;
     }
 
     /**
-     * @param array $params
-     *
      * @throws HelperException
-     * @return array
      */
-    public function exportForm($params = [])
+    public function exportForm(array $params = []): array
     {
         /** @compability */
         if (isset($params['name_prefix'])) {
@@ -255,14 +251,12 @@ class UserOptionsHelper extends Helper
                 'name'     => '',
                 'category' => 'form',
             ],
-            $params
+            $params,
         );
 
         $option = CUserOptions::GetOption(
             $params['category'],
             $params['name'],
-            false,
-            false
         );
 
         $extractedTabs = [];
@@ -287,8 +281,8 @@ class UserOptionsHelper extends Helper
 
                 [$fieldCode, $fieldTitle] = explode('#', $fieldString);
 
-                $fieldCode = str_replace('--', '', strval($fieldCode));
-                $fieldTitle = str_replace('--', '', strval($fieldTitle));
+                $fieldCode = str_replace('--', '', $fieldCode);
+                $fieldTitle = str_replace('--', '', $fieldTitle);
 
                 $fieldCode = trim($fieldCode, '*');
                 $fieldTitle = trim($fieldTitle, '*');
@@ -311,13 +305,9 @@ class UserOptionsHelper extends Helper
     }
 
     /**
-     * @param array $formData
-     * @param array $params
-     *
      * @throws HelperException
-     * @return bool
      */
-    public function buildForm($formData = [], $params = [])
+    public function buildForm(array $formData = [], array $params = []): bool
     {
         /** @compability */
         if (isset($params['name_prefix'])) {
@@ -329,13 +319,13 @@ class UserOptionsHelper extends Helper
                 'name'     => '',
                 'category' => 'form',
             ],
-            $params
+            $params,
         );
 
         if (empty($formData)) {
             CUserOptions::DeleteOptionsByName(
                 $params['category'],
-                $params['name']
+                $params['name'],
             );
             return true;
         }
@@ -382,33 +372,17 @@ class UserOptionsHelper extends Helper
 
         CUserOptions::DeleteOptionsByName(
             $params['category'],
-            $params['name']
+            $params['name'],
         );
         CUserOptions::SetOption(
             $params['category'],
             $params['name'],
             $value,
-            true
+            true,
         );
 
         $this->outNotice(Locale::getMessage('USER_OPTION_FORM_CREATED', ['#NAME#' => $params['name']]));
 
-        return true;
-    }
-
-    /**
-     * @param array $formData
-     * @param array $params
-     *
-     * @throws HelperException
-     * @return bool
-     */
-    public function saveForm($formData = [], $params = [])
-    {
-        $exists = $this->exportForm($params);
-        if ($this->checkDiff($exists, $formData, true)) {
-            return $this->buildForm($formData, $params);
-        }
         return true;
     }
 }

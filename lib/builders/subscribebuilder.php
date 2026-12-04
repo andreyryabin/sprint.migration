@@ -5,29 +5,30 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\SubscribeHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class SubscribeBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Subscribe()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(SubscribeHelper::class));
 
-    protected function initialize()
-    {
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Subscribe'));
-
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_SubscribeExport1'),
         ]));
 
         $this->setDescription(implode(PHP_EOL, [
             Locale::getMessage('DEVELOPER_NAME', ['#VALUE#' => '@temi4']),
-            Locale::getMessage('DEVELOPER_URI', ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/180']),
-            Locale::getMessage('BUILDER_SubscribeExport_Info')
+            Locale::getMessage(
+                'DEVELOPER_URI',
+                ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/180'],
+            ),
+            Locale::getMessage('BUILDER_SubscribeExport_Info'),
         ]));
 
         $this->addVersionFields();
@@ -38,29 +39,28 @@ class SubscribeBuilder extends VersionBuilder
      * @throws RebuildException
      * @throws HelperException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $rubricIds = $this->addFieldAndReturn('rubric_ids', [
-            'title'    => Locale::getMessage('BUILDER_SubscribeExport_rubric_ids'),
-            'width'    => 350,
-            'multiple' => 1,
-            'value'    => [],
-            'items'    => $this->getRubricsSelect(),
-        ]);
+        $rubricIds = $this->askField('rubric_ids',
+            (new CheckboxListField(Locale::getMessage('BUILDER_SubscribeExport_rubric_ids')))
+                ->setOptions($this->getRubricsSelect(), 'ID', 'TITLE', 'LID'),
+        );
 
         $items = $helper->Subscribe()->exportRubrics($rubricIds);
 
         if (empty($items)) {
-            $this->rebuildField('rubric_ids');
+            $this->resetField('rubric_ids');
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('SubscribeExport'),
             [
                 'items' => $items,
-            ]
+            ],
         );
     }
 
@@ -70,11 +70,9 @@ class SubscribeBuilder extends VersionBuilder
 
         $items = array_filter($items, fn($item) => !empty($item['CODE']));
 
-        $items = array_map(function ($item) {
+        return array_map(function ($item) {
             $item['TITLE'] = '[' . $item['CODE'] . '] ' . $item['NAME'];
             return $item;
         }, $items);
-
-        return $this->createSelectWithGroups($items, 'ID', 'TITLE', 'LID');
     }
 }

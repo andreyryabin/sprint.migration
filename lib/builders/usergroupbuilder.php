@@ -5,18 +5,14 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class UserGroupBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
-    {
-        return true;
-    }
-
-    protected function initialize()
+    protected function initialize(): void
     {
         $this->setTitle(Locale::getMessage('BUILDER_UserGroupExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_UserGroupExport2'));
@@ -30,20 +26,13 @@ class UserGroupBuilder extends VersionBuilder
      * @throws HelperException
      * @throws MigrationException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $userGroups = $this->addFieldAndReturn(
-            'user_group',
-            [
-                'title'       => Locale::getMessage('BUILDER_UserGroupExport_user_group'),
-                'placeholder' => '',
-                'multiple'    => 1,
-                'value'       => [],
-                'width'       => 250,
-                'select'      => $this->getUserGroupsSelect(),
-            ]
+        $userGroups = $this->askField('user_group',
+            (new CheckboxListField(Locale::getMessage('BUILDER_UserGroupExport_user_group')))
+                ->setOptions($this->getUserGroupsSelect(), 'ID', 'NAME'),
         );
 
         $items = [];
@@ -59,14 +48,16 @@ class UserGroupBuilder extends VersionBuilder
         }
 
         if (empty($items)) {
-            $this->rebuildField('user_group');
+            $this->resetField('user_group');
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('UserGroupExport'),
             [
                 'items' => $items,
-            ]
+            ],
         );
     }
 
@@ -78,15 +69,9 @@ class UserGroupBuilder extends VersionBuilder
             return !empty($item['STRING_ID']);
         });
 
-        $items = array_map(function ($item) {
+        return array_map(function ($item) {
             $item['NAME'] = '[' . $item['STRING_ID'] . '] ' . $item['NAME'];
             return $item;
         }, $items);
-
-        return $this->createSelect(
-            $items,
-            'ID',
-            'NAME'
-        );
     }
 }

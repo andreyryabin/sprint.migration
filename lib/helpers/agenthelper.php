@@ -11,15 +11,6 @@ class AgentHelper extends Helper
 {
     /**
      * Получает список агентов по фильтру
-     */
-    public function getList(array $filter = []): array
-    {
-        $dbres = CAgent::GetList(["MODULE_ID" => "ASC"], $filter);
-        return $this->fetchAll($dbres);
-    }
-
-    /**
-     * Получает список агентов по фильтру
      * Данные подготовлены для экспорта в миграцию или схему
      */
     public function exportAgents(array $filter = []): array
@@ -27,6 +18,30 @@ class AgentHelper extends Helper
         return array_map(function ($item) {
             return $this->prepareExportAgent($item);
         }, $this->getList($filter));
+    }
+
+    protected function prepareExportAgent(array $item): array
+    {
+        ArrayHelper::unsetKeys($item, [
+            'ID',
+            'LOGIN',
+            'USER_NAME',
+            'LAST_NAME',
+            'RUNNING',
+            'DATE_CHECK',
+            'LAST_EXEC',
+        ]);
+
+        return $item;
+    }
+
+    /**
+     * Получает список агентов по фильтру
+     */
+    public function getList(array $filter = []): array
+    {
+        $dbres = CAgent::GetList(["MODULE_ID" => "ASC"], $filter);
+        return ArrayHelper::fetchAll($dbres);
     }
 
     /**
@@ -47,6 +62,17 @@ class AgentHelper extends Helper
     }
 
     /**
+     * Получает агента
+     */
+    public function getAgent(string $moduleId, string $name): bool|array
+    {
+        return CAgent::GetList(
+            ['MODULE_ID' => 'ASC'],
+            ['MODULE_ID' => $moduleId, 'NAME' => $name],
+        )->Fetch();
+    }
+
+    /**
      * @throws HelperException
      */
     public function exportAgentById(int $agentId): array
@@ -60,29 +86,9 @@ class AgentHelper extends Helper
         throw new HelperException("Agent with ID=$agentId not found");
     }
 
-    /**
-     * Получает агента
-     */
-    public function getAgent(string $moduleId, string $name): bool|array
-    {
-        return CAgent::GetList(
-            ['MODULE_ID' => 'ASC'],
-            ['MODULE_ID' => $moduleId, 'NAME' => $name],
-        )->Fetch();
-    }
-
     public function getAgentById(int $agentId): bool|array
     {
         return CAgent::GetById($agentId)->Fetch();
-    }
-
-    /**
-     * Удаляет агента
-     */
-    public function deleteAgent(string $moduleId, string $name): bool
-    {
-        CAgent::RemoveAgent($name, $moduleId);
-        return true;
     }
 
     /**
@@ -96,6 +102,17 @@ class AgentHelper extends Helper
         }
 
         return $this->deleteAgent($moduleId, $name);
+    }
+
+    /**
+     * Удаляет агента
+     */
+    public function deleteAgent(string $moduleId, string $name): bool
+    {
+        CAgent::RemoveAgent($name, $moduleId);
+
+        $this->outNotice(Locale::getMessage('AGENT_DELETED', ['#NAME#' => $name]));
+        return true;
     }
 
     /**
@@ -125,21 +142,7 @@ class AgentHelper extends Helper
             return $this->updateAgent($fields);
         }
 
-        return (int)$exists['ID'];
-    }
-
-    /**
-     * Обновление агента, бросает исключение в случае неудачи
-     *
-     * @throws HelperException
-     */
-    public function updateAgent(array $fields): int
-    {
-        $this->checkRequiredKeys($fields, ['NAME']);
-
-        $this->deleteAgent($fields['MODULE_ID'] ?? '', $fields['NAME']);
-
-        return $this->addAgent($fields);
+        return (int) $exists['ID'];
     }
 
     /**
@@ -166,12 +169,12 @@ class AgentHelper extends Helper
             '',
             $fields['ACTIVE'],
             $fields['NEXT_EXEC'],
-            $fields['SORT']
+            $fields['SORT'],
         );
 
         if ($agentId) {
             $this->outNotice(Locale::getMessage('AGENT_UPDATED', ['#NAME#' => $fields['NAME']]));
-            return (int)$agentId;
+            return (int) $agentId;
         }
 
         $this->throwApplicationExceptionIfExists();
@@ -180,23 +183,23 @@ class AgentHelper extends Helper
                 'ERR_AGENT_NOT_ADDED',
                 [
                     '#NAME#' => $fields['NAME'],
-                ]
-            )
+                ],
+            ),
         );
     }
 
-    protected function prepareExportAgent(array $item): array
+    /**
+     * Обновление агента, бросает исключение в случае неудачи
+     *
+     * @throws HelperException
+     */
+    public function updateAgent(array $fields): int
     {
-        $this->unsetKeys($item, [
-            'ID',
-            'LOGIN',
-            'USER_NAME',
-            'LAST_NAME',
-            'RUNNING',
-            'DATE_CHECK',
-            'LAST_EXEC',
-        ]);
+        $this->checkRequiredKeys($fields, ['NAME']);
 
-        return $item;
+        $this->deleteAgent($fields['MODULE_ID'] ?? '', $fields['NAME']);
+
+        return $this->addAgent($fields);
     }
+
 }

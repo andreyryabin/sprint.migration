@@ -2,6 +2,7 @@
 
 namespace Sprint\Migration\Helpers;
 
+use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Helper;
 use Sprint\Migration\Helpers\Traits\Iblock\IblockElementTrait;
 use Sprint\Migration\Helpers\Traits\Iblock\IblockFieldTrait;
@@ -22,10 +23,10 @@ class IblockHelper extends Helper
     use IblockPermissionsTrait;
 
     /**
-     * IblockHelper constructor.
+     * @throws HelperException
      */
-    public function isEnabled(): bool
+    public function __construct()
     {
-        return $this->checkModules(['iblock']);
+        $this->checkModules(['iblock']);
     }
 }

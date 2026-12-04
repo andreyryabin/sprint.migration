@@ -5,28 +5,29 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\SaleDiscountHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class SaleDiscountBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled(): bool
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->SaleDiscount()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(SaleDiscountHelper::class));
 
-    protected function initialize()
-    {
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Sale'));
-
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_SaleDiscount'),
         ]));
 
         $this->setDescription(implode(PHP_EOL, [
             Locale::getMessage('DEVELOPER_NAME', ['#VALUE#' => '@temi4']),
-            Locale::getMessage('DEVELOPER_URI', ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/181']),
+            Locale::getMessage(
+                'DEVELOPER_URI',
+                ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/181'],
+            ),
         ]));
 
         $this->addVersionFields();
@@ -41,38 +42,38 @@ class SaleDiscountBuilder extends VersionBuilder
     {
         $helper = $this->getHelperManager();
 
-        $discountIds = $this->addFieldAndReturn('discounts', [
-            'title'    => Locale::getMessage('BUILDER_SaleDiscount_Discounts'),
-            'width'    => 350,
-            'multiple' => 1,
-            'value'    => [],
-            'items'    => $this->getDiscountsSelect(),
-        ]);
+        $discountIds = $this->askField('discounts',
+            (new CheckboxListField(Locale::getMessage('BUILDER_SaleDiscount_Discounts')))
+                ->setOptions($this->getDiscountsSelect(), 'ID', 'TITLE', 'LID'),
+        );
 
         $items = $helper->SaleDiscount()->exportDiscounts($discountIds);
 
         if (empty($items)) {
-            $this->rebuildField('discounts');
+            $this->resetField('discounts');
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('SaleDiscountExport'),
             [
                 'items' => $items,
-            ]
+            ],
         );
     }
 
+    /**
+     * @throws HelperException
+     */
     protected function getDiscountsSelect(): array
     {
         $items = $this->getHelperManager()->SaleDiscount()->getDiscounts();
         $items = $this->getHelperManager()->SaleDiscount()->ensureDiscountXmlIds($items);
 
-        $items = array_map(function ($item) {
+        return array_map(function ($item) {
             $item['TITLE'] = '[' . $item['XML_ID'] . '] ' . $item['NAME'];
             return $item;
         }, $items);
-
-        return $this->createSelectWithGroups($items, 'ID', 'TITLE', 'LID');
     }
 }

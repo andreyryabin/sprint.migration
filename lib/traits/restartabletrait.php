@@ -7,16 +7,7 @@ use Sprint\Migration\Exceptions\RestartException;
 
 trait RestartableTrait
 {
-    /** @deprecated */
     protected array $params = [];
-
-    /**
-     * @throws RestartException
-     */
-    public function restart()
-    {
-        throw new RestartException();
-    }
 
     public function getRestartParams(): array
     {
@@ -33,13 +24,21 @@ trait RestartableTrait
      */
     public function restartIterator(string $name, array $array, Closure $callback): void
     {
-        $index = (int)($this->params[$name] ?? 0);
+        $index = (int) ($this->params[$name] ?? 0);
 
         if (isset($array[$index])) {
             $callback($array[$index], $index);
             $this->params[$name] = $index + 1;
             $this->restart();
         }
+    }
+
+    /**
+     * @throws RestartException
+     */
+    public function restart()
+    {
+        throw new RestartException();
     }
 
     /**
@@ -60,12 +59,12 @@ trait RestartableTrait
      */
     public function restartWhile(string $name, Closure $callback): void
     {
-        $index = $this->params[$name] ?? 0;
+        $offset = $this->params[$name] ?? 0;
 
-        if ($index !== 'finish') {
-            $index = (int)$callback((int)$index);
-            if ($index > 0) {
-                $this->params[$name] = $index;
+        if ($offset !== 'finish') {
+            $offset = (int) $callback((int) $offset);
+            if ($offset > 0) {
+                $this->params[$name] = $offset;
                 $this->restart();
             } else {
                 $this->params[$name] = 'finish';

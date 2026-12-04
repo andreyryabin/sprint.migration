@@ -2,25 +2,28 @@
 
 namespace Sprint\Migration\Builders;
 
+use Bitrix\Main\ArgumentException;
+use Bitrix\Main\ObjectPropertyException;
+use Bitrix\Main\SystemException;
+use Sprint\Migration\Exceptions\MigrationException;
+use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Helpers\OrderPropertiesHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
-use Bitrix\Main\SystemException;
-use Bitrix\Main\ArgumentException;
 use Sprint\Migration\VersionBuilder;
 
 class OrderPropertiesBuilder extends VersionBuilder
 {
-    const UPDATE_METHOD_NOT = 'not';
+    const UPDATE_METHOD_ADD = 'add';
     const UPDATE_METHOD_CODE = 'code';
     const UPDATE_METHOD_XML_ID = 'xml_id';
 
-    protected function isBuilderEnabled(): bool
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->OrderProperties()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(OrderPropertiesHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(implode(' ', [
             Locale::getMessage('BUILDER_OrderProperties'),
         ]));
@@ -29,27 +32,29 @@ class OrderPropertiesBuilder extends VersionBuilder
 
         $this->setDescription(implode(PHP_EOL, [
             Locale::getMessage('DEVELOPER_NAME', ['#VALUE#' => '@ashirchkov']),
-            Locale::getMessage('DEVELOPER_URI', ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/170']),
+            Locale::getMessage(
+                'DEVELOPER_URI',
+                ['#VALUE#' => 'https://github.com/andreyryabin/sprint.migration/pull/170'],
+            ),
         ]));
 
         $this->addVersionFields();
     }
 
+    /**
+     * @throws MigrationException
+     * @throws ObjectPropertyException
+     * @throws ArgumentException
+     * @throws RebuildException
+     * @throws SystemException
+     */
     protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $personTypeId = $this->addFieldAndReturn(
-            'person_type',
-            [
-                'title'  => Locale::getMessage('BUILDER_OrderProperties_PersonType'),
-                'width'  => 250,
-                'value'  => '',
-                'select' => array_map(fn($personType) => [
-                    'title' => $personType['NAME'],
-                    'value' => $personType['ID'],
-                ], $helper->OrderProperties()->getPersonTypes()),
-            ]
+        $personTypeId = $this->askField('person_type',
+            (new RadioListField(Locale::getMessage('BUILDER_OrderProperties_PersonType')))
+                ->setOptions($helper->OrderProperties()->getPersonTypes(), 'ID', 'NAME'),
         );
 
         if (empty($personTypeId)) {
@@ -58,61 +63,30 @@ class OrderPropertiesBuilder extends VersionBuilder
 
         $properties = $helper->OrderProperties()->getOrderPropertiesByPersonType($personTypeId);
 
-        $propertyIds = $this->addFieldAndReturn(
-            'properties',
-            [
-                'title'       => Locale::getMessage('BUILDER_OrderProperties_Properties'),
-                'placeholder' => '',
-                'width'       => 250,
-                'multiple'    => 1,
-                'select'      => $this->getPropertiesSelect($personTypeId),
-                'value'       => [],
-            ]
+        $propertyIds = $this->askField('properties',
+            (new CheckboxListField(Locale::getMessage('BUILDER_OrderProperties_Properties')))
+                ->setOptions($this->getPropertiesSelect($personTypeId), 'ID', 'NAME'),
         );
 
-        $updateMethod = $this->addFieldAndReturn(
-            'update_method', [
-                'title'       => Locale::getMessage('BUILDER_OrderProperties_UpdateMethod'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_OrderProperties_NotUpdate'),
-                        'value' => self::UPDATE_METHOD_NOT,
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_OrderProperties_SavePropertyByCode'),
-                        'value' => self::UPDATE_METHOD_CODE,
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_OrderProperties_SavePropertyByXmlId'),
-                        'value' => self::UPDATE_METHOD_XML_ID,
-                    ],
-                ],
-            ]
+        $updateMethod = $this->askField('update_method',
+            (new RadioListField(Locale::getMessage('BUILDER_OrderProperties_UpdateMethod')))
+                ->addOption(self::UPDATE_METHOD_ADD, Locale::getMessage('BUILDER_OrderProperties_NotUpdate'))
+                ->addOption(self::UPDATE_METHOD_CODE, Locale::getMessage('BUILDER_OrderProperties_SavePropertyByCode'))
+                ->addOption(self::UPDATE_METHOD_XML_ID,
+                    Locale::getMessage('BUILDER_OrderProperties_SavePropertyByXmlId')),
         );
 
         $propertyVariants = [];
-        $migratePropertyVariants = $this->addFieldAndReturn(
-            'migrate_property_variants', [
-                'title'       => Locale::getMessage('BUILDER_OrderProperties_MigratePropertyVariants'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_OrderProperties_MigratePropertyVariants_No'),
-                        'value' => 'N',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_OrderProperties_MigratePropertyVariants_Yes'),
-                        'value' => 'Y',
-                    ],
-                ],
-            ]
+        $migratePropertyVariants = $this->askField('migrate_property_variants',
+            (new RadioListField(Locale::getMessage('BUILDER_OrderProperties_MigratePropertyVariants')))
+                ->addOption('N', Locale::getMessage('BUILDER_OrderProperties_MigratePropertyVariants_No'))
+                ->addOption('Y', Locale::getMessage('BUILDER_OrderProperties_MigratePropertyVariants_Yes')),
         );
         if ($migratePropertyVariants === 'Y') {
             $propertyVariants = $helper->OrderProperties()->getOrderPropertyVariants($propertyIds);
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('OrderPropertiesExport'),
@@ -120,10 +94,10 @@ class OrderPropertiesBuilder extends VersionBuilder
                 'updateMethod'     => $updateMethod,
                 'properties'       => array_filter(
                     $properties,
-                    fn($property) => in_array($property['ID'], $propertyIds)
+                    fn($property) => in_array($property['ID'], $propertyIds),
                 ),
                 'propertyVariants' => $propertyVariants,
-            ]
+            ],
         );
     }
 
@@ -135,14 +109,12 @@ class OrderPropertiesBuilder extends VersionBuilder
     {
         $helper = $this->getHelperManager();
 
-        $properties = array_map(
+        return array_map(
             fn($property) => array_merge(
                 $property,
-                ['NAME' => sprintf('[%s] %s', $property['CODE'] ?: $property['ID'], $property['NAME'])]
+                ['NAME' => sprintf('[%s] %s', $property['CODE'] ?: $property['ID'], $property['NAME'])],
             ),
-            $helper->OrderProperties()->getOrderPropertiesByPersonType($personTypeId)
+            $helper->OrderProperties()->getOrderPropertiesByPersonType($personTypeId),
         );
-
-        return $this->createSelect($properties, 'ID', 'NAME');
     }
 }

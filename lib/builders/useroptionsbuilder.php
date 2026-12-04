@@ -5,18 +5,14 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class UserOptionsBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
-    {
-        return true;
-    }
-
-    protected function initialize()
+    protected function initialize(): void
     {
         $this->setTitle(Locale::getMessage('BUILDER_UserOptionsExport_Title'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Main'));
@@ -29,32 +25,15 @@ class UserOptionsBuilder extends VersionBuilder
      * @throws HelperException
      * @throws MigrationException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $what = $this->addFieldAndReturn(
-            'what',
-            [
-                'title'    => Locale::getMessage('BUILDER_UserOptionsExport_What'),
-                'width'    => 250,
-                'multiple' => 1,
-                'value'    => [],
-                'select'   => [
-                    [
-                        'title' => Locale::getMessage('BUILDER_UserOptionsExport_WhatUserForm'),
-                        'value' => 'userForm',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_UserOptionsExport_WhatUserList'),
-                        'value' => 'userList',
-                    ],
-                    [
-                        'title' => Locale::getMessage('BUILDER_UserOptionsExport_WhatGroupList'),
-                        'value' => 'groupList',
-                    ],
-                ],
-            ]
+        $what = $this->askField('what',
+            (new CheckboxListField(Locale::getMessage('BUILDER_UserOptionsExport_What')))
+                ->addOption('userForm', Locale::getMessage('BUILDER_UserOptionsExport_WhatUserForm'))
+                ->addOption('userList', Locale::getMessage('BUILDER_UserOptionsExport_WhatUserList'))
+                ->addOption('groupList', Locale::getMessage('BUILDER_UserOptionsExport_WhatGroupList')),
         );
 
         $exportUserForm = [];
@@ -69,15 +48,17 @@ class UserOptionsBuilder extends VersionBuilder
         if (in_array('userList', $what)) {
             $exportUserList = $helper->UserOptions()->exportUserList();
             $exportUserGrid = $helper->UserOptions()->exportGrid(
-                $helper->UserOptions()->getUserGridId()
+                $helper->UserOptions()->getUserGridId(),
             );
         }
         if (in_array('groupList', $what)) {
             $exportUserGroupList = $helper->UserOptions()->exportUserGroupList();
             $exportUserGroupGrid = $helper->UserOptions()->exportGrid(
-                $helper->UserOptions()->getUserGroupGridId()
+                $helper->UserOptions()->getUserGroupGridId(),
             );
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('UserOptionsExport'),
@@ -87,7 +68,7 @@ class UserOptionsBuilder extends VersionBuilder
                 'exportUserGroupList' => $exportUserGroupList,
                 'exportUserGrid'      => $exportUserGrid,
                 'exportUserGroupGrid' => $exportUserGroupGrid,
-            ]
+            ],
         );
     }
 }

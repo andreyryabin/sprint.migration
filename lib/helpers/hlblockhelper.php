@@ -18,9 +18,12 @@ class HlblockHelper extends Helper
     use HlblockPermissionsTrait;
     use HlblockGroupTrait;
 
-    public function isEnabled(): bool
+    /**
+     * @throws HelperException
+     */
+    public function __construct()
     {
-        return $this->checkModules(['highloadblock']);
+        $this->checkModules(['highloadblock']);
     }
 
     /**

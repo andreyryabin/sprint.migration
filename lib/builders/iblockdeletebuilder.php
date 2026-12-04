@@ -2,66 +2,54 @@
 
 namespace Sprint\Migration\Builders;
 
+use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Exceptions\MigrationException;
+use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Helpers\IblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class IblockDeleteBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Iblock()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(IblockHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_IblockDelete'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Iblock'));
 
         $this->addVersionFields();
     }
 
-    protected function execute()
+    /**
+     * @throws RebuildException
+     * @throws HelperException
+     * @throws MigrationException
+     */
+    protected function execute(): void
     {
-        $helper = $this->getHelperManager();
+        $exhelper = $this->getExchangeHelpers();
 
-        $iblockTypes = $helper->IblockExchange()->getIblockTypes();
-
-        $iblocks = $helper->IblockExchange()->getIblocks();
-
-        $itemsForSelect = $helper->IblockExchange()->createIblocksStructure(
-            $iblockTypes,
-            $iblocks
+        $iblockIds = $this->askField('iblock_ids',
+            (new CheckboxListField(Locale::getMessage('BUILDER_IblockExport_IblockId')))
+                ->setOptions($exhelper->IblockExchange()->getIblocksSelect(), 'ID', 'TITLE', 'GROUP'),
         );
-
-        $iblockIds = $this->addFieldAndReturn(
-            'iblock_ids', [
-                'title'       => Locale::getMessage('BUILDER_IblockExport_IblockId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'items'       => $itemsForSelect,
-                'multiple'    => 1,
-                'value'       => [],
-            ]
-        );
-
-        if (empty($iblockIds)) {
-            $this->rebuildField('iblock_ids');
-        }
 
         $selectedIblocks = [];
-        foreach ($iblocks as $iblock) {
-            if (in_array($iblock['ID'], $iblockIds)) {
-                $selectedIblocks[] = $iblock;
-            }
+        foreach ($iblockIds as $iblockId) {
+            $selectedIblocks[] = $exhelper->IblockExchange()->exportIblock($iblockId);
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('IblockDelete'),
             [
                 'iblocks' => $selectedIblocks,
             ],
-            false
+            false,
         );
     }
 }

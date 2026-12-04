@@ -5,18 +5,14 @@ namespace Sprint\Migration\Builders;
 use Sprint\Migration\Exceptions\HelperException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
+use Sprint\Migration\Fields\CheckboxListField;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class EventBuilder extends VersionBuilder
 {
-    protected function isBuilderEnabled()
-    {
-        return true;
-    }
-
-    protected function initialize()
+    protected function initialize(): void
     {
         $this->setTitle(Locale::getMessage('BUILDER_EventExport1'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Main'));
@@ -29,16 +25,14 @@ class EventBuilder extends VersionBuilder
      * @throws MigrationException
      * @throws HelperException
      */
-    protected function execute()
+    protected function execute(): void
     {
         $helper = $this->getHelperManager();
 
-        $eventTypes = $this->addFieldAndReturn('event_types', [
-            'title' => Locale::getMessage('BUILDER_EventExport_event_types'),
-            'width' => 350,
-            'select' => $this->getEventTypesSelect(),
-            'multiple' => 1,
-        ]);
+        $eventTypes = $this->askField('event_types',
+            (new CheckboxListField(Locale::getMessage('BUILDER_EventExport_event_types')))
+                ->setOptions($this->getEventTypesSelect(), 'EVENT_NAME', 'NAME', 'GROUP'),
+        );
 
         $result = [];
         foreach ($eventTypes as $eventName) {
@@ -50,15 +44,17 @@ class EventBuilder extends VersionBuilder
             $result[$eventName] = [
                 'types' => $types,
                 'email' => $messages,
-                'sms' => $smstemplates,
+                'sms'   => $smstemplates,
             ];
         }
+
+        $this->confirmCreateVersion();
 
         $this->createVersionFile(
             Module::getModuleTemplateFile('EventExport'),
             [
                 'result' => $result,
-            ]
+            ],
         );
     }
 
@@ -68,11 +64,11 @@ class EventBuilder extends VersionBuilder
             'LID' => LANGUAGE_ID,
         ]);
 
-        $items = array_map(function ($item) {
+        return array_map(function ($item) {
+            [$group] = explode('_', $item['EVENT_NAME'], 2);
+            $item['GROUP'] = $group ?: '-';
             $item['NAME'] = '[' . $item['EVENT_NAME'] . '] ' . $item['NAME'];
             return $item;
         }, $items);
-
-        return $this->createSelect($items, 'EVENT_NAME', 'NAME');
     }
 }

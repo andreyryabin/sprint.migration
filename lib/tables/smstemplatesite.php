@@ -20,17 +20,17 @@ class SmsTemplateSiteTable extends Data\DataManager
 
     public static function getMap(): array
     {
-        return array(
-            'TEMPLATE_ID' => array(
+        return [
+            'TEMPLATE_ID' => [
                 'data_type' => 'integer',
-                'primary' => true,
-            ),
+                'primary'   => true,
+            ],
 
-            'SITE_ID' => array(
+            'SITE_ID' => [
                 'data_type' => 'string',
-                'primary' => true,
-            ),
-        );
+                'primary'   => true,
+            ],
+        ];
     }
 
     /**
@@ -51,7 +51,7 @@ class SmsTemplateSiteTable extends Data\DataManager
         while ($arResultSite = $dbres->fetch()) {
             self::add([
                 'TEMPLATE_ID' => $templateId,
-                'SITE_ID' => $arResultSite['LID'],
+                'SITE_ID'     => $arResultSite['LID'],
             ]);
         }
     }
@@ -64,8 +64,8 @@ class SmsTemplateSiteTable extends Data\DataManager
     public static function getSites(int $templateId): array
     {
         $sites = self::getList([
-            'select' => ['*', '' => 'SITE.*'],
-            'filter' => ['=TEMPLATE_ID' => $templateId],
+            'select'  => ['*', '' => 'SITE.*'],
+            'filter'  => ['=TEMPLATE_ID' => $templateId],
             'runtime' => [
                 'SITE' => [
                     'data_type' => 'Bitrix\Main\Site',

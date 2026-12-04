@@ -3,32 +3,40 @@
 namespace Sprint\Migration;
 
 use CMain;
-use DateTime;
 use DirectoryIterator;
-use ReflectionClass;
 use SplFileInfo;
+use Sprint\Migration\Entity\VersionEntity;
+use Sprint\Migration\Entity\VersionFactory;
+use Sprint\Migration\Entity\VersionFile;
+use Sprint\Migration\Entity\VersionFileFactory;
+use Sprint\Migration\Entity\VersionRecord;
+use Sprint\Migration\Entity\VersionRecordFactory;
 use Sprint\Migration\Enum\VersionEnum;
-use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RestartException;
+use Sprint\Migration\Filters\VersionFilter;
+use Sprint\Migration\Output\OutputFactory;
+use Sprint\Migration\Output\OutputInterface;
+use Sprint\Migration\Results\VersionResult;
 use Sprint\Migration\Tables\VersionTable;
 use Throwable;
 
 class VersionManager
 {
     private VersionTable $versionTable;
-    private bool $isRestart = false;
-    private array $lastRestartParams = [];
-    private ?Throwable $lastException;
 
     /**
      * @throws MigrationException
      */
-    public function __construct(private VersionConfig $versionConfig)
-    {
+    public function __construct(
+        private readonly VersionConfig $versionConfig,
+        private ?OutputInterface $output = null,
+    ) {
         $this->versionTable = new VersionTable(
-            $this->versionConfig->getVal('migration_table')
+            $this->versionConfig->getVal('migration_table'),
         );
+
+        $this->output ??= OutputFactory::create($this->versionConfig);
     }
 
     public function getVersionConfig(): VersionConfig
@@ -41,176 +49,10 @@ class VersionManager
         return $this->versionTable;
     }
 
-    public function startMigration(
-        string $versionName,
-        string $action = VersionEnum::ACTION_UP,
-        array  $params = [],
-        string $tag = ''
-    ): bool
-    {
-        $this->isRestart = false;
-        $this->lastRestartParams = [];
-        $this->lastException = null;
-
-        try {
-            $meta = $this->getVersionByName($versionName);
-
-            if (!$meta || empty($meta['class'])) {
-                throw new MigrationException('failed to initialize migration');
-            }
-
-            if ($meta['older']) {
-                throw new MigrationException('unsupported version ' . $meta['older']);
-            }
-
-            if (!empty($meta['required_versions'])) {
-                if ($action == VersionEnum::ACTION_UP) {
-                    $this->checkRequiredVersions($meta['required_versions']);
-                }
-            }
-
-            if ($action == VersionEnum::ACTION_UP && $meta['status'] != VersionEnum::STATUS_NEW) {
-                throw new MigrationException('migration already up');
-            }
-
-            if ($action == VersionEnum::ACTION_DOWN && $meta['status'] != VersionEnum::STATUS_INSTALLED) {
-                throw new MigrationException('migration already down');
-            }
-
-            /** @var $versionInstance Version */
-            $versionInstance = new $meta['class'];
-            $versionInstance->setVersionConfig($this->versionConfig);
-            $versionInstance->setRestartParams($params);
-
-            if ($action == VersionEnum::ACTION_UP) {
-                $this->checkResultAfterStart($versionInstance->up());
-
-                $meta['tag'] = $tag;
-
-                $this->getVersionTable()->addRecord($meta);
-            } else {
-                $this->checkResultAfterStart($versionInstance->down());
-
-                $this->getVersionTable()->removeRecord($meta);
-            }
-        } catch (RestartException $e) {
-            $this->isRestart = true;
-            $this->lastRestartParams = isset($versionInstance) ? $versionInstance->getRestartParams() : [];
-        } catch (Throwable $e) {
-            $this->lastException = $e;
-            return false;
-        }
-
-        return true;
-    }
-
     /**
      * @throws MigrationException
      */
-    public function getVersionByName(string $versionName): bool|array
-    {
-        if (!$this->versionConfig->checkVersionName($versionName)) {
-            return false;
-        }
-
-        $fileName = $this->versionConfig->getVersionFile($versionName);
-        $file = file_exists($fileName) ? [
-            'version'  => $versionName,
-            'location' => $fileName,
-        ] : 0;
-
-        $record = $this->getVersionTable()->getRecord($versionName);
-        $record = !empty($record) ? $record : 0;
-
-        return $this->makeVersion(
-            $versionName,
-            $file,
-            $record,
-            $this->versionConfig->getVersionTimestamp($versionName)
-        );
-
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function getVersions(array $filter = []): array
-    {
-        $filter = array_merge([
-            'status' => '',
-            'sort'   => '',
-            'actual' => 0,
-            'limit'  => 0,
-        ], $filter);
-
-        $merge = [];
-
-        $records = $this->getRecords();
-        $files = $this->getFiles();
-
-        foreach ($records as $item) {
-            $merge[$item['version']] = $item['ts'];
-        }
-
-        foreach ($files as $item) {
-            $merge[$item['version']] = $item['ts'];
-        }
-
-        if ($filter['sort'] == VersionEnum::SORT_DESC) {
-            arsort($merge);
-        } else {
-            asort($merge);
-        }
-
-        $result = [];
-        $newFound = false;
-
-        $actTs = date(
-            $this->getVersionConfig()->getVal('version_timestamp_format'),
-            time() - 8 * 3600
-        );
-
-        foreach ($merge as $version => $ts) {
-            $record = $records[$version] ?? 0;
-            $file = $files[$version] ?? 0;
-
-            if ($filter['actual'] == 1) {
-                if (!$newFound && $file && !$record) {
-                    $newFound = true;
-                }
-                if (!$newFound && $ts < $actTs) {
-                    continue;
-                }
-            }
-
-            $meta = $this->makeVersion($version, $file, $record, $ts);
-
-            $check = (
-                $this->containsFilterStatus($meta, $filter)
-                && $this->containsFilterSearch($meta, $filter)
-                && $this->containsFilterTag($meta, $filter)
-                && $this->containsFilterModified($meta, $filter)
-                && $this->containsFilterOlder($meta, $filter)
-            );
-
-            if (!$check) {
-                continue;
-            }
-
-            $result[] = $meta;
-
-            if ($filter['limit'] && count($result) == $filter['limit']) {
-                break;
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function getListForExecute(array $filter, string $action): array
+    public function executeAll(array $filter, string $action, string $tag = ''): void
     {
         if ($action == VersionEnum::ACTION_UP) {
             $filter['status'] = VersionEnum::STATUS_NEW;
@@ -222,572 +64,206 @@ class VersionManager
             throw new MigrationException("Migrate action \"$action\" not implemented");
         }
 
-        return array_column($this->getVersions($filter), 'version');
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function getOnceForExecute(array $filter, string $action)
-    {
-        $filter['limit'] = 1;
-
-        $names = $this->getListForExecute($filter, $action);
-
-        return $names[0] ?? '';
-    }
-
-    public function needRestart(): bool
-    {
-        return $this->isRestart;
-    }
-
-    public function getRestartParams(): array
-    {
-        return $this->lastRestartParams;
-    }
-
-    public function getLastException(): ?Throwable
-    {
-        return $this->lastException;
-    }
-
-    /**
-     * @throws BuilderException
-     */
-    public function createBuilder(string $name, array $params = []): Builder
-    {
-        $builders = $this->getVersionConfig()->getVal('version_builders', []);
-
-        $class = $builders[$name] ?? '';
-
-        if ($class && class_exists($class)) {
-            $builder = new $class($this->getVersionConfig(), $name, $params);
-            if ($builder instanceof Builder) {
-                $builder->buildInitialize();
-                return $builder;
+        foreach ($this->getVersions($filter) as $entity) {
+            if (!$this->executeEntity($entity, $action, $tag)) {
+                return;
             }
         }
-
-        throw new BuilderException(Locale::getMessage('ERR_BUILDER_NOT_FOUND', ['#NAME#' => $name]));
     }
 
     /**
      * @throws MigrationException
      */
-    public function markMigration(string $versionOrStatus, string $toStatus): array
+    public function executeVersion(string $versionName, string $action, string $tag = ''): bool
     {
-        // $search - VersionName | new | installed | unknown
-        // $status - new | installed
-
-        $versionOrStatus = trim($versionOrStatus);
-        $toStatus = trim($toStatus);
-
-        if (!in_array($toStatus, [VersionEnum::STATUS_NEW, VersionEnum::STATUS_INSTALLED])) {
-            $toStatus = VersionEnum::STATUS_INSTALLED;
-        }
-
-        if (in_array($versionOrStatus, [VersionEnum::STATUS_NEW, VersionEnum::STATUS_INSTALLED, VersionEnum::STATUS_UNKNOWN])) {
-            $result = [];
-            $metas = $this->getVersions(['status' => $versionOrStatus]);
-            foreach ($metas as $meta) {
-                $result[] = $this->markMigrationByMeta($meta, $toStatus);
-            }
-            return $result;
-        }
-
-
-        if ($this->versionConfig->checkVersionName($versionOrStatus)) {
-            $meta = $this->getVersionByName($versionOrStatus);
-            $meta = !empty($meta) ? $meta : ['version' => $versionOrStatus];
-            return [$this->markMigrationByMeta($meta, $toStatus)];
-        }
-
-        return [
-            [
-                'message' => Locale::getMessage('MARK_ERROR4'),
-                'success' => false,
-            ]
-        ];
+        $entity = $this->getVersionByName($versionName);
+        return $this->executeEntity($entity, $action, $tag);
     }
 
     /**
+     * @return VersionEntity[]
      * @throws MigrationException
      */
-    public function getRecords(): array
+    public function getVersions(array $filter = []): array
     {
+        $actualTs = $this->versionConfig->getActualTimestamp();
+        $filterObj = VersionFilter::fromArray($filter, $actualTs);
+
+        $merge = [];
+
+        $records = $this->getVersionRecords();
+        $files = $this->getVersionFiles();
+
+        foreach ($records as $versionName => $item) {
+            $merge[$versionName] = $item->getVersionTimestamp();
+        }
+
+        foreach ($files as $versionName => $item) {
+            $merge[$versionName] = $item->getVersionTimestamp();
+        }
+
+        if ($filterObj->isSortDesc()) {
+            arsort($merge);
+        } else {
+            asort($merge);
+        }
+
+        $factory = new VersionFactory($this->versionConfig);
+
         $result = [];
-
-        $records = $this->getVersionTable()->getRecords();
-        foreach ($records as $item) {
-            if (!$this->versionConfig->checkVersionName($item['version'])) {
-                continue;
+        foreach ($merge as $versionName => $versionTimestamp) {
+            $versionEntity = $factory->createFromObjects(
+                $files[$versionName] ?? null,
+                $records[$versionName] ?? null,
+            );
+            if ($filterObj->matches($versionEntity)) {
+                $result[] = $versionEntity;
             }
-
-            $timestamp = $this->versionConfig->getVersionTimestamp($item['version']);
-            if (!$timestamp) {
-                continue;
-            }
-
-            $item['ts'] = $timestamp;
-
-            $result[$item['version']] = $item;
         }
 
         return $result;
     }
 
-    public function getFiles(): array
+    /**
+     * @return VersionRecord[]
+     * @throws MigrationException
+     */
+    private function getVersionRecords(): array
     {
-        $dir = $this->getVersionConfig()->getVal('migration_dir');
-        $files = [];
+        $factory = new VersionRecordFactory($this->versionConfig);
+
+        $result = [];
+
+        foreach ($this->getVersionTable()->getRecords() as $item) {
+            if ($versionRecord = $factory->tryCreate($item)) {
+                $result[$versionRecord->getVersionName()] = $versionRecord;
+            }
+        }
+
+        return $result;
+    }
+
+
+    /**
+     * @return VersionFile[]
+     */
+    private function getVersionFiles(): array
+    {
+        $dir = $this->versionConfig->getVal('migration_dir');
+
+        $factory = new VersionFileFactory($this->versionConfig);
 
         /* @var $item SplFileInfo */
-        $items = new DirectoryIterator($dir);
-        foreach ($items as $item) {
-            if (!$item->isFile()) {
-                continue;
-            }
+        $iterator = new DirectoryIterator($dir);
 
-            if ($item->getExtension() != 'php') {
-                continue;
-            }
-
-            $versionName = pathinfo($item->getPathname(), PATHINFO_FILENAME);
-            if (!$this->versionConfig->checkVersionName($versionName)) {
-                continue;
-            }
-
-            $timestamp = $this->versionConfig->getVersionTimestamp($versionName);
-            if (!$timestamp) {
-                continue;
-            }
-
-            $files[$versionName] = [
-                'version'  => $versionName,
-                'location' => $item->getPathname(),
-                'ts'       => $timestamp,
-            ];
-        }
-
-        return $files;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function clean(): void
-    {
-        $dir = $this->getVersionConfig()->getVal('migration_dir');
-
-        $files = $this->getFiles();
-        foreach ($files as $meta) {
-            unlink($meta['location']);
-        }
-
-        if (!empty($dir) && is_dir($dir)) {
-            if (count(scandir($dir)) == 2) {
-                rmdir($dir);
-            }
-        }
-
-        $this->getVersionTable()->dropTable();
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function deleteMigration(string $versionOrStatus): array
-    {
         $result = [];
 
-        if (in_array(
-            $versionOrStatus, [
-                VersionEnum::STATUS_NEW,
-                VersionEnum::STATUS_INSTALLED,
-                VersionEnum::STATUS_UNKNOWN,
-            ]
-        )) {
-            $metas = $this->getVersions(['status' => $versionOrStatus]);
-        } elseif ($meta = $this->getVersionByName($versionOrStatus)) {
-            $metas = [$meta];
-        }
-
-        if (!empty($metas)) {
-            foreach ($metas as $meta) {
-                $result[] = $this->deleteMigrationByMeta($meta);
-            }
-        } else {
-            $result[] = [
-                'message' => Locale::getMessage('DELETE_ERROR1'),
-                'success' => 0,
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function setMigrationTag(string $versionName, string $tag = ''): array
-    {
-        $result = [];
-
-        if (in_array(
-            $versionName, [
-                VersionEnum::STATUS_INSTALLED,
-                VersionEnum::STATUS_UNKNOWN,
-            ]
-        )) {
-            $metas = $this->getVersions(['status' => $versionName]);
-        } elseif ($meta = $this->getVersionByName($versionName)) {
-            $metas = [$meta];
-        }
-
-        if (!empty($metas)) {
-            foreach ($metas as $meta) {
-                $result[] = $this->setMigrationTagByMeta($meta, $tag);
-            }
-        } else {
-            $result[] = [
-                'message' => Locale::getMessage('SETTAG_ERROR1'),
-                'success' => 0,
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function transferMigration(string $versionName, VersionManager $vmTo): array
-    {
-        $result = [];
-
-        if ($this->getVersionConfig()->getName() == $vmTo->getVersionConfig()->getName()) {
-            $result[] = [
-                'message' => Locale::getMessage('TRANSFER_ERROR2'),
-                'success' => 0,
-            ];
-            return $result;
-        }
-
-        if (in_array(
-            $versionName, [
-                VersionEnum::STATUS_NEW,
-                VersionEnum::STATUS_INSTALLED,
-                VersionEnum::STATUS_UNKNOWN,
-            ]
-        )) {
-            $items = $this->getVersions(['status' => $versionName]);
-        } elseif ($versionName == 'all') {
-            $items = $this->getVersions();
-        } elseif ($item = $this->getVersionByName($versionName)) {
-            $items = [$item];
-        }
-
-        if (!empty($items)) {
-            foreach ($items as $item) {
-                $result[] = $this->transferMigrationByMeta($item, $vmTo);
-            }
-        } else {
-            $result[] = [
-                'message' => Locale::getMessage('TRANSFER_ERROR1'),
-                'success' => 0,
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    protected function markMigrationByMeta(array $meta, string $status): array
-    {
-        $msg = 'MARK_ERROR3';
-        $success = false;
-
-        if ($status == VersionEnum::STATUS_NEW) {
-            $msg = 'MARK_ERROR1';
-            if ($meta['is_record']) {
-                $success = true;
-                $this->getVersionTable()->removeRecord($meta);
-                if ($meta['is_file']) {
-                    $msg = 'MARK_SUCCESS1';
-                } else {
-                    $msg = 'MARK_SUCCESS3';
+        foreach ($iterator as $item) {
+            if ($item->isFile() && $item->getExtension() == 'php') {
+                if ($versionFile = $factory->tryCreate($item->getBasename('.php'))) {
+                    $result[$versionFile->getVersionName()] = $versionFile;
                 }
             }
-        } elseif ($status == VersionEnum::STATUS_INSTALLED) {
-            $msg = 'MARK_ERROR2';
-            if (!$meta['is_record']) {
-                $this->getVersionTable()->addRecord($meta);
-                $msg = 'MARK_SUCCESS2';
-                $success = true;
-            }
         }
-
-        return [
-            'message' => Locale::getMessage($msg, ['#VERSION#' => $meta['version']]),
-            'success' => $success,
-        ];
+        return $result;
     }
 
-    protected function containsFilterTag($meta, $filter): bool
+    private function executeEntity(VersionEntity $entity, string $action, string $tag = ''): bool
     {
-        if (empty($filter['tag'])) {
-            return true;
-        }
+        $params = [];
 
-        return ($meta['tag'] == $filter['tag']);
-    }
-
-    protected function containsFilterModified($meta, $filter)
-    {
-        if (empty($filter['modified'])) {
-            return true;
-        }
-
-        return ($meta['modified']);
-    }
-
-    protected function containsFilterOlder($meta, $filter)
-    {
-        if (empty($filter['older'])) {
-            return true;
-        }
-
-        return ($meta['older']);
-    }
-
-    protected function containsFilterSearch($meta, $filter): bool
-    {
-        if (empty($filter['search'])) {
-            return true;
-        }
-
-        $textindex = $meta['version'] . $meta['description'] . $meta['tag'];
-        $searchword = trim($filter['search']);
-
-        return (false !== mb_stripos($textindex, $searchword, null, 'utf-8'));
-    }
-
-    protected function containsFilterStatus($meta, $filter): bool
-    {
-        if (empty($filter['status'])) {
-            return true;
-        }
-
-        if ($filter['status'] == $meta['status']) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    protected function makeVersion(string $versionName, $file, $record, $ts): bool|array
-    {
-        $isFile = ($file) ? 1 : 0;
-        $isRecord = ($record) ? 1 : 0;
-
-        $meta = [
-            'is_file'       => $isFile,
-            'is_record'     => $isRecord,
-            'version'       => $versionName,
-            'modified'      => false,
-            'older'         => false,
-            'hash'          => '',
-            'tag'           => '',
-            'file_status'   => '',
-            'record_status' => '',
-        ];
-
-        if ($isRecord && $isFile) {
-            $meta['status'] = VersionEnum::STATUS_INSTALLED;
-        } elseif (!$isRecord && $isFile) {
-            $meta['status'] = VersionEnum::STATUS_NEW;
-        } elseif ($isRecord && !$isFile) {
-            $meta['status'] = VersionEnum::STATUS_UNKNOWN;
-        } else {
-            return false;
-        }
-
-        if ($isRecord) {
-            $meta['tag'] = $record['tag'];
-
-            $meta['record_status'] = $this->humanStatus(
-                Locale::getMessage('META_INSTALLED'),
-                $record['meta']['created_at'] ?? '',
-                $record['meta']['created_by'] ?? ''
+        do {
+            $result = $this->startMigration(
+                $entity,
+                $action,
+                $params,
+                $tag,
             );
-        }
 
-        if (!$isFile) {
-            return $meta;
-        }
+            $params = $result->getRestartParams();
+        } while ($result->needRestart());
 
-        $meta['location'] = realpath($file['location']);
+        return $result->isSuccess();
+    }
 
+    public function startMigration(
+        VersionEntity $entity,
+        string $action,
+        array $params,
+        string $tag,
+    ): VersionResult {
+        $result = new VersionResult();
+
+        ob_start();
         try {
-            require_once($meta['location']);
-
-            $class = __NAMESPACE__ . '\\' . $versionName;
-            if (!class_exists($class)) {
-                return $meta;
+            if (empty($params['~start'])) {
+                $this->output->outInfo('%s (%s) start', $entity->getVersionName(), $action);
+                $params['~start'] = 'ok';
             }
 
-            /** @var $versionInstance Version */
-            $versionInstance = (new ReflectionClass($class))
-                ->newInstanceWithoutConstructor();
-            $meta['class'] = $class;
-            $meta['description'] = $this->stripslashes(
-                $versionInstance->getDescription()
-            );
-
-            $humanTs = DateTime::createFromFormat(
-                $this->versionConfig->getVal('version_timestamp_format'),
-                $ts
-            );
-            $meta['file_status'] = $this->humanStatus(
-                Locale::getMessage('META_NEW'),
-                $humanTs->format(VersionTable::DATE_FORMAT),
-                $this->stripslashes(
-                    $versionInstance->getAuthor()
-                )
-            );
-
-            $meta['required_versions'] = $versionInstance->getRequiredVersions();
-
-            $v1 = $versionInstance->getModuleVersion();
-            $v2 = Module::getVersion();
-
-            if ($v1 && version_compare($v1, $v2, '>')) {
-                $meta['older'] = $v1;
+            if (!$entity->hasFile()) {
+                throw new MigrationException("failed to initialize migration");
             }
 
-            $algo = $this->getVersionConfig()->getVal('migration_hash_algo');
+            if ($older = $entity->getOlderVersion()) {
+                throw new MigrationException("unsupported version $older");
+            }
 
-            $meta['hash'] = hash($algo, file_get_contents($meta['location']));
-            $meta['modified'] = $record['hash'] && ($meta['hash'] != $record['hash']);
+            if ($action == VersionEnum::ACTION_UP && $entity->getStatus() != VersionEnum::STATUS_NEW) {
+                throw new MigrationException("migration already up");
+            }
+
+            if ($action == VersionEnum::ACTION_DOWN && $entity->getStatus() != VersionEnum::STATUS_INSTALLED) {
+                throw new MigrationException("migration already down");
+            }
+
+            $versionObj = $entity->createClassObject();
+            $versionObj->setOutput($this->output);
+            $versionObj->setVersionConfig($this->versionConfig);
+            $versionObj->setRestartParams($params);
+
+            if ($action == VersionEnum::ACTION_UP) {
+                $this->checkResultAfterStart(
+                    $versionObj->up(),
+                );
+                $this->getVersionTable()->addRecord(
+                    $entity->getVersionName(),
+                    $entity->getFileContentHash(),
+                    $tag,
+                );
+            } else {
+                $this->checkResultAfterStart(
+                    $versionObj->down(),
+                );
+                $this->getVersionTable()->removeRecord(
+                    $entity->getVersionName(),
+                );
+            }
+        } catch (RestartException) {
+            $result->setRestart(isset($versionObj) ? $versionObj->getRestartParams() : []);
         } catch (Throwable $e) {
-            throw new MigrationException($e->getMessage(), $e->getCode(), $e);
+            $result->setException($e);
         }
 
-        return $meta;
-    }
-
-    private function humanStatus(string $prefix, string $at, string $by): string
-    {
-        $by = $by ? '(' . $by . ')' : '';
-
-        if ($at && $by) {
-            return $prefix . ': ' . $at . ' ' . $by;
-        } elseif ($at || $by) {
-            return $prefix . ': ' . $at . $by;
+        if ($buffer = ob_get_clean()) {
+            $this->output->out($buffer);
         }
-        return $prefix;
-    }
 
-    protected function stripslashes(string $descr = ''): string
-    {
-        return stripslashes(strip_tags(trim($descr)));
+        if ($result->getException()) {
+            $this->output->outException($result->getException());
+        }
+
+        if (!$result->needRestart()) {
+            $this->output->outInfo('%s (%s) finish', $entity->getVersionName(), $action);
+        }
+
+        return $result;
     }
 
     /**
      * @throws MigrationException
      */
-    protected function transferMigrationByMeta(array $meta, VersionManager $vmTo): array
-    {
-        $success = 0;
-
-        if ($meta['is_file']) {
-            Module::movePath(
-                $meta['location'],
-                $vmTo->getVersionConfig()->getVersionFile($meta['version'])
-            );
-
-            Module::movePath(
-                $this->getVersionConfig()->getVersionExchangeDir($meta['version']),
-                $this->getVersionConfig()->getVersionExchangeDir($meta['version'])
-            );
-
-            $success = 1;
-        }
-
-        if ($meta['is_record']) {
-            $this->getVersionTable()->removeRecord($meta);
-            $vmTo->getVersionTable()->addRecord($meta);
-
-            $success = 1;
-        }
-
-        return [
-            'message' => Locale::getMessage('TRANSFER_OK', ['#VERSION#' => $meta['version']]),
-            'success' => $success,
-        ];
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    protected function deleteMigrationByMeta(array $meta): array
-    {
-        $success = 0;
-
-        if ($meta['is_record']) {
-            $this->getVersionTable()->removeRecord($meta);
-            $success = 1;
-        }
-
-        if ($meta['is_file']) {
-            Module::deletePath(
-                $meta['location']
-            );
-            Module::deletePath(
-                $this->getVersionConfig()->getVersionExchangeDir($meta['version'])
-            );
-
-            $success = 1;
-        }
-
-        $msg = $success ? 'DELETE_OK' : 'DELETE_ERROR2';
-
-        return [
-            'message' => Locale::getMessage($msg, ['#VERSION#' => $meta['version']]),
-            'success' => $success,
-        ];
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    protected function setMigrationTagByMeta(array $meta, $tag = ''): array
-    {
-        $success = 0;
-
-        if ($meta['is_record']) {
-            $this->getVersionTable()->updateTag($meta['version'], $tag);
-            $success = 1;
-        }
-
-        $msg = $success ? 'SETTAG_OK' : 'SETTAG_ERROR2';
-
-        return [
-            'message' => Locale::getMessage($msg, ['#VERSION#' => $meta['version']]),
-            'success' => $success,
-        ];
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    protected function checkResultAfterStart($ok): void
+    private function checkResultAfterStart($ok): void
     {
         /* @global $APPLICATION CMain */
         global $APPLICATION;
@@ -801,6 +277,201 @@ class VersionManager
         }
     }
 
+
+    /**
+     * @throws MigrationException
+     */
+    public function getVersionByName(string $versionName): VersionEntity
+    {
+        $this->versionConfig->checkVersionName($versionName);
+
+        $versionRecord = $this->getVersionTable()->getRecord($versionName);
+
+        $factory = new VersionFactory($this->versionConfig);
+
+        return $factory->createFromName($versionName, $versionRecord);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function clean(): void
+    {
+        $mdir = $this->versionConfig->getVal('migration_dir');
+        $exdir = $this->versionConfig->getVal('exchange_dir');
+        $cfile = $this->versionConfig->getPath();
+
+        $this->getVersionTable()->dropTable();
+
+        Module::deletePath($mdir);
+        Module::deletePath($exdir);
+        Module::deletePath($cfile);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function deleteMigration(VersionEntity $entity): bool
+    {
+        $versionName = $entity->getVersionName();
+        $success = 0;
+        if ($entity->hasRecord() && $this->getVersionTable()->removeRecord($versionName)) {
+            $this->output->outInfo(Locale::getMessage('DELETE_RECORD', ['#VERSION#' => $versionName]));
+            $success++;
+        }
+
+        if ($entity->hasFile()) {
+            Module::deletePath($entity->getFileLocation());
+            $this->output->outInfo(Locale::getMessage('DELETE_FILE', ['#VERSION#' => $versionName]));
+            $success++;
+        }
+
+        if ($entity->hasExchangeDir()) {
+            Module::deletePath($entity->getExchangeDir());
+            $this->output->outInfo(Locale::getMessage('DELETE_EXCHANGE', ['#VERSION#' => $versionName]));
+            $success++;
+        }
+
+        if ($success === 0) {
+            $this->output->outWarning(Locale::getMessage('DELETE_ERROR', ['#VERSION#' => $versionName]));
+        }
+
+        return ($success > 0);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function deleteMigrationByName(string $versionName): bool
+    {
+        return $this->deleteMigration($this->getVersionByName($versionName));
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function moveMigration(VersionEntity $entity, VersionConfig $toConfig): bool
+    {
+        $versionName = $entity->getVersionName();
+
+        $vmTo = new VersionManager($toConfig, $this->output);
+
+        if ($this->getVersionConfig()->getName() == $vmTo->getVersionConfig()->getName()) {
+            return false;
+        }
+
+        $success = 0;
+
+        if ($entity->hasFile()) {
+            Module::movePath(
+                $entity->getFileLocation(),
+                $vmTo->getVersionConfig()->getVersionFile($versionName),
+            );
+            $this->output->outInfo(Locale::getMessage('MOVE_FILE', ['#VERSION#' => $versionName]));
+            $success++;
+        }
+
+        if ($entity->hasExchangeDir()) {
+            Module::movePath(
+                $entity->getExchangeDir(),
+                $vmTo->getVersionConfig()->getVersionExchangeDir($versionName),
+            );
+
+            $this->output->outInfo(Locale::getMessage('MOVE_EXCANGE', ['#VERSION#' => $versionName]));
+            $success++;
+        }
+
+        if ($entity->hasRecord()) {
+            $this->getVersionTable()->removeRecord(
+                $versionName,
+            );
+            $vmTo->getVersionTable()->addRecord(
+                $entity->getVersionName(),
+                $entity->getFileContentHash(),
+                $entity->getReleaseTag(),
+            );
+            $this->output->outInfo(Locale::getMessage('MOVE_RECORD', ['#VERSION#' => $versionName]));
+            $success++;
+        }
+
+        if ($success === 0) {
+            $this->output->outWarning(Locale::getMessage('MOVE_EROR', ['#VERSION#' => $versionName]));
+        }
+
+        return ($success > 0);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function moveMigrationByName(string $versionName, VersionConfig $toConfig): bool
+    {
+        return $this->moveMigration($this->getVersionByName($versionName), $toConfig);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function markMigration(VersionEntity $entity, string $status, string $tag = ''): bool
+    {
+        $versionName = $entity->getVersionName();
+
+        $success = false;
+        if ($status == VersionEnum::STATUS_NEW && $entity->hasRecord()) {
+            $success = $this->getVersionTable()->removeRecord(
+                $entity->getVersionName(),
+            );
+        }
+
+        if ($status == VersionEnum::STATUS_INSTALLED && !$entity->hasRecord()) {
+            $success = $this->getVersionTable()->addRecord(
+                $entity->getVersionName(),
+                $entity->getFileContentHash(),
+                $tag,
+            );
+        }
+
+        if ($success) {
+            $this->output->outInfo(Locale::getMessage("MARK_OK_$status", ['#VERSION#' => $versionName]));
+        } else {
+            $this->output->outWarning(Locale::getMessage('MARK_ERROR', ['#VERSION#' => $versionName]));
+        }
+
+        return $success;
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function markMigrationByName(string $versionName, string $newStatus, string $tag = ''): bool
+    {
+        return $this->markMigration($this->getVersionByName($versionName), $newStatus, $tag);
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function setMigrationTag(VersionEntity $entity, string $tag): bool
+    {
+        $versionName = $entity->getVersionName();
+        $success = ($entity->hasRecord() && $this->getVersionTable()->updateTag($versionName, $tag));
+
+        if ($success) {
+            $this->output->outInfo(Locale::getMessage('SETTAG_OK', ['#VERSION#' => $versionName]));
+        } else {
+            $this->output->outWarning(Locale::getMessage('SETTAG_ERROR', ['#VERSION#' => $versionName]));
+        }
+        return $success;
+    }
+
+    /**
+     * @throws MigrationException
+     */
+    public function setMigrationTagByName(string $versionName, string $tag): bool
+    {
+        return $this->setMigrationTag($this->getVersionByName($versionName), $tag);
+    }
+
     /**
      * @throws MigrationException
      */
@@ -810,7 +481,7 @@ class VersionManager
             if (str_contains($versionName, '\\')) {
                 $versionName = substr(strrchr($versionName, '\\'), 1);
             }
-            if (!$this->versionConfig->checkVersionName($versionName)) {
+            if (!$this->getVersionConfig()->isVersionName($versionName)) {
                 throw new MigrationException(sprintf('Required "%s" not found', $versionName));
             }
 
@@ -820,5 +491,4 @@ class VersionManager
             }
         }
     }
-
 }

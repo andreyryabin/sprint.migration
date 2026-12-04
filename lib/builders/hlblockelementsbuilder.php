@@ -7,26 +7,24 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Exceptions\RebuildException;
 use Sprint\Migration\Exceptions\RestartException;
 use Sprint\Migration\Exchange\RestartableWriter;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Fields\TextareaField;
+use Sprint\Migration\Helpers\HlblockHelper;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\VersionBuilder;
 
 class HlblockElementsBuilder extends VersionBuilder
 {
-    const UPDATE_METHOD_NOT      = 'not';
-    const UPDATE_METHOD_XML_ID     = 'xml_id';
-    const UPDATE_METHOD_EQUAL_KEYS = 'equal_keys';
+    const UPDATE_METHOD_ADD = 'add';
+    const UPDATE_METHOD_XML_ID = 'xml_id';
+    const UPDATE_METHOD_EQUAL = 'equal';
 
-    /**
-     * @return bool
-     */
-    protected function isBuilderEnabled(): bool
+    protected function initialize(): void
     {
-        return $this->getHelperManager()->Hlblock()->isEnabled();
-    }
+        $this->setEnabled($this->getHelperManager()->has(HlblockHelper::class));
 
-    protected function initialize()
-    {
         $this->setTitle(Locale::getMessage('BUILDER_HlblockElementsExport1'));
         $this->setDescription(Locale::getMessage('BUILDER_HlblockElementsExport2'));
         $this->setGroup(Locale::getMessage('BUILDER_GROUP_Hlblock'));
@@ -42,46 +40,44 @@ class HlblockElementsBuilder extends VersionBuilder
      */
     protected function execute(): void
     {
-        $exhelper = $this->getHelperManager()->HlblockExchange();
+        $exhelper = $this->getExchangeHelpers();
 
-        $hlblockId = $this->addFieldAndReturn(
-            'hlblock_id',
-            [
-                'title'       => Locale::getMessage('BUILDER_HlblockElementsExport_HlblockId'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => $exhelper->getHlblocksStructure(),
-            ]
+        $hlblockId = $this->askField('hlblock_id',
+            (new RadioListField(Locale::getMessage('BUILDER_HlblockElementsExport_HlblockId')))
+                ->setOptions($exhelper->HlblockExchange()->getHlblocksSelect(), 'ID', 'TITLE'),
         );
 
-        $fieldsSelect = $exhelper->getHlblockFieldsStructure($hlblockId);
-        $exportFields = array_column($fieldsSelect, 'value');
+        $fieldsSelect = $exhelper->HlblockExchange()->getHlblockFieldsSelect($hlblockId);
+        $exportFields = array_column($fieldsSelect, 'NAME');
 
         $exportFilter = $this->getFieldValueExportFilter($exportFields);
         $updateMethod = $this->getFieldValueUpdateMethod($exportFields);
 
         $equalKeys = $this->getFieldValueEqualKeys($updateMethod, $fieldsSelect);
 
+
+        $this->confirmCreateVersion();
+
         (new RestartableWriter($this, $this->getVersionExchangeDir()))
             ->setExchangeResource('hlblock_elements.xml')
             ->execute(
-                attributesFn: fn() => $exhelper->getWriterAttributes($hlblockId),
-                totalCountFn: fn() => $exhelper->getWriterRecordsCount(
+                attributesFn: fn() => $exhelper->HlblockExchange()->getWriterAttributes($hlblockId),
+                totalCountFn: fn() => $exhelper->HlblockExchange()->getWriterRecordsCount(
                     $hlblockId,
-                    $exportFilter
+                    $exportFilter,
                 ),
-                recordsFn: fn($offset, $limit) => $exhelper->getWriterRecordsTag(
+                recordsFn: fn($offset, $limit) => $exhelper->HlblockExchange()->getWriterRecordsTag(
                     $offset,
                     $limit,
                     $hlblockId,
                     $exportFilter,
-                    $exportFields
+                    $exportFields,
                 ),
                 progressFn: fn($value, $totalCount) => $this->outProgress(
-                    'Progress: ',
+                    Locale::getMessage('PROGRESS'),
                     $value,
-                    $totalCount
-                )
+                    $totalCount,
+                ),
             );
 
         $this->createVersionFile(
@@ -89,98 +85,47 @@ class HlblockElementsBuilder extends VersionBuilder
             [
                 'updateMethod' => $updateMethod,
                 'equalKeys'    => $equalKeys,
-            ]
+            ],
         );
     }
 
     /**
      * @throws RebuildException
      */
-    protected function getFieldValueUpdateMethod(array $exportFields)
-    {
-        $updateMethodSelect = [
-            [
-                'title' => Locale::getMessage('BUILDER_HlblockElementsExport_NotUpdate'),
-                'value' => self::UPDATE_METHOD_NOT,
-            ],
-            [
-                'title' => Locale::getMessage('BUILDER_HlblockElementsExport_SaveElementWithEqualKeys'),
-                'value' => self::UPDATE_METHOD_EQUAL_KEYS,
-            ],
-        ];
-
-        if (in_array('UF_XML_ID', $exportFields)) {
-            $updateMethodSelect[] = [
-                'title' => Locale::getMessage('BUILDER_HlblockElementsExport_SaveElementByXmlId'),
-                'value' => self::UPDATE_METHOD_XML_ID,
-            ];
-        }
-
-        return $this->addFieldAndReturn(
-            'update_method',
-            [
-                'title'       => Locale::getMessage('BUILDER_HlblockElementsExport_UpdateMethod'),
-                'placeholder' => '',
-                'width'       => 250,
-                'select'      => $updateMethodSelect,
-            ]
-        );
-    }
-
     protected function getFieldValueExportFilter(array $exportFields): array
     {
-        $filterModeSelect = [
-            [
-                'title' => Locale::getMessage('BUILDER_SelectAll'),
-                'value' => 'all',
-            ],
-            [
-                'title' => Locale::getMessage('BUILDER_HlblockElementsExport_SelectSomeId'),
-                'value' => 'list_id',
-            ],
-        ];
+        $filterModeSelect = (new RadioListField(Locale::getMessage('BUILDER_HlblockElementsExport_Filter')));
+        $filterModeSelect->setInPlanForValues('all');
+        $filterModeSelect->addOption('all', Locale::getMessage('BUILDER_SelectAll'));
+        $filterModeSelect->addOption('list_id', Locale::getMessage('BUILDER_HlblockElementsExport_SelectSomeId'));
 
         if (in_array('UF_XML_ID', $exportFields)) {
-            $filterModeSelect[] = [
-                'title' => Locale::getMessage('BUILDER_HlblockElementsExport_SelectSomeXmlId'),
-                'value' => 'list_xml_id',
-            ];
+            $filterModeSelect->addOption('list_xml',
+                Locale::getMessage('BUILDER_HlblockElementsExport_SelectSomeXmlId'));
         }
 
-        $elementsMode = $this->addFieldAndReturn(
-            'filter_mode',
-            [
-                'title'  => Locale::getMessage('BUILDER_HlblockElementsExport_Filter'),
-                'width'  => 250,
-                'select' => $filterModeSelect,
-            ]
-        );
+        $filterMode = $this->askField('filter_mode', $filterModeSelect);
 
-        if ($elementsMode == 'list_id') {
-            $filterIds = $this->addFieldAndReturn(
-                'export_filter_list_id', [
-                    'title'  => Locale::getMessage('BUILDER_HlblockElementsExport_FilterListId'),
-                    'width'  => 350,
-                    'height' => 40,
-                ]
+        if ($filterMode == 'list_id') {
+            $filterIds = $this->askField('export_filter_list_id',
+                (new TextareaField(Locale::getMessage('BUILDER_HlblockElementsExport_FilterListId')))
+                    ->setPlaceholder(Locale::getMessage('BY_SPACE_NUMERIC'))
+                    ->explodeToNumeric()
+                    ->setCols(35)
+                    ->setRows(3),
             );
 
-            $exportFilter = [
-                'ID' => $this->explodeString($filterIds),
-            ];
-        } elseif ($elementsMode == 'list_xml_id') {
-            $filterXmlIds = $this->addFieldAndReturn(
-                'export_filter_list_xml_id',
-                [
-                    'title'  => Locale::getMessage('BUILDER_HlblockElementsExport_FilterListXmlId'),
-                    'width'  => 350,
-                    'height' => 40,
-                ]
+            $exportFilter = ['ID' => $filterIds];
+        } elseif ($filterMode == 'list_xml') {
+            $filterXmlIds = $this->askField('export_filter_list_xml',
+                (new TextareaField(Locale::getMessage('BUILDER_HlblockElementsExport_FilterListXmlId')))
+                    ->setPlaceholder(Locale::getMessage('BY_SPACE_STRINGS'))
+                    ->explodeToStrings()
+                    ->setCols(35)
+                    ->setRows(3),
             );
 
-            $exportFilter = [
-                'UF_XML_ID' => $this->explodeString($filterXmlIds),
-            ];
+            $exportFilter = ['UF_XML_ID' => $filterXmlIds];
         } else {
             $exportFilter = [];
         }
@@ -188,17 +133,35 @@ class HlblockElementsBuilder extends VersionBuilder
         return $exportFilter;
     }
 
+    /**
+     * @throws RebuildException
+     */
+    protected function getFieldValueUpdateMethod(array $exportFields)
+    {
+        $updateMethodSelect = (new RadioListField(Locale::getMessage('BUILDER_HlblockElementsExport_UpdateMethod')));
+
+        $updateMethodSelect->addOption(self::UPDATE_METHOD_ADD,
+            Locale::getMessage('BUILDER_HlblockElementsExport_NotUpdate'));
+        $updateMethodSelect->addOption(self::UPDATE_METHOD_EQUAL,
+            Locale::getMessage('BUILDER_HlblockElementsExport_SaveElementWithEqualKeys'));
+
+        if (in_array('UF_XML_ID', $exportFields)) {
+            $updateMethodSelect->addOption(self::UPDATE_METHOD_XML_ID,
+                Locale::getMessage('BUILDER_HlblockElementsExport_SaveElementByXmlId'));
+        }
+
+        return $this->askField('update_method', $updateMethodSelect);
+    }
+
+    /**
+     * @throws RebuildException
+     */
     private function getFieldValueEqualKeys($updateMethod, $fieldsSelect)
     {
-        if ($updateMethod == self::UPDATE_METHOD_EQUAL_KEYS) {
-            return $this->addFieldAndReturn(
-                'equal_keys', [
-                    'title'    => Locale::getMessage('BUILDER_HlblockElementsExport_EqualKeys'),
-                    'width'    => 250,
-                    'multiple' => 1,
-                    'value'    => [],
-                    'select'   => $fieldsSelect,
-                ]
+        if ($updateMethod == self::UPDATE_METHOD_EQUAL) {
+            return $this->askField('equal_keys',
+                (new CheckboxListField(Locale::getMessage('BUILDER_HlblockElementsExport_EqualKeys')))
+                    ->setOptions($fieldsSelect, 'NAME', 'TITLE'),
             );
         }
         return [];

@@ -9,17 +9,16 @@ use Sprint\Migration\Interfaces\RestartableInterface;
 
 class RestartableWriter
 {
-    private int     $limit      = 20;
-    private string  $file       = '';
-    private bool    $copyFiles  = true;
-    private int     $totalCount = 0;
+    private int $limit = 20;
+    private string $file = '';
+    private bool $copyFiles = true;
+    private int $totalCount = 0;
     private ?Writer $writer;
 
     public function __construct(
         private readonly RestartableInterface $restartable,
         private readonly string $directory,
-    ) {
-    }
+    ) {}
 
     public function setExchangeResource(string $exchangeResource): RestartableWriter
     {
@@ -38,12 +37,6 @@ class RestartableWriter
         return $this;
     }
 
-    public function setCopyFiles(bool $copyFiles): RestartableWriter
-    {
-        $this->copyFiles = $copyFiles;
-        return $this;
-    }
-
     /**
      * @throws MigrationException
      * @throws RestartException
@@ -58,14 +51,21 @@ class RestartableWriter
 
         $this->writer->setCopyFiles($this->copyFiles);
 
-        $this->restartable->restartOnce('step1', fn() => $this->writer->createFile($attributesFn()));
+        $this->restartable->restartOnce('~step1', fn() => $this->writer->createFile($attributesFn()));
 
-        $this->totalCount = $this->restartable->restartOnce('step2', fn() => $this->start($totalCountFn, $progressFn));
+        $this->totalCount = $this->restartable->restartOnce('~step2', fn() => $this->start($totalCountFn, $progressFn));
 
-        $this->restartable->restartWhile('step3', fn(int $offset) => $this->write($offset, $recordsFn, $progressFn));
+        $this->restartable->restartWhile('~step3', fn(int $offset) => $this->write($offset, $recordsFn, $progressFn));
 
-        $this->restartable->restartOnce('step4', fn() => $this->writer->closeFile());
+        $this->restartable->restartOnce('~step4', fn() => $this->writer->closeFile());
     }
+
+    public function setCopyFiles(bool $copyFiles): RestartableWriter
+    {
+        $this->copyFiles = $copyFiles;
+        return $this;
+    }
+
     private function start(Closure $totalCountFn, Closure $progressFn): int
     {
         $totalCount = $totalCountFn();
@@ -74,6 +74,7 @@ class RestartableWriter
 
         return $totalCount;
     }
+
     /**
      * @throws MigrationException
      */
@@ -86,8 +87,12 @@ class RestartableWriter
 
         $offset += $fetchedCount;
 
-        $progressFn($offset, $this->totalCount);
+        $next = ($fetchedCount >= $this->limit) ? $offset : 0;
 
-        return ($fetchedCount >= $this->limit) ? $offset : 0;
+        if ($next < $this->totalCount) {
+            $progressFn($offset, $this->totalCount);
+        }
+
+        return $next;
     }
 }

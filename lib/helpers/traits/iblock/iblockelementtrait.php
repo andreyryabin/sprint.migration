@@ -6,53 +6,18 @@ use Bitrix\Iblock\InheritedProperty\ElementTemplates as IpropertyTemplates;
 use CIBlockElement;
 use CIBlockResult;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
 
 trait IblockElementTrait
 {
-    /**
-     * Получает id элемента инфоблока
-     */
-    public function getElementId(int $iblockId, array|string $code): int
-    {
-        $item = $this->getElement($iblockId, $code);
-        return (int)($item['ID'] ?? 0);
-    }
-
     /**
      * @throws HelperException
      */
     public function getElementIdIfExists(int $iblockId, array|string $code): int
     {
         $item = $this->getElementIfExists($iblockId, $code);
-        return (int)($item['ID'] ?? 0);
-    }
-
-    /**
-     * Получает элемент инфоблока
-     */
-    public function getElement(int $iblockId, array|string $code, array $select = []): bool|array
-    {
-        $filter = is_array($code) ? $code : ['=CODE' => $code];
-
-        $select = array_merge(
-            [
-                'ID',
-                'XML_ID',
-                'IBLOCK_ID',
-                'NAME',
-                'CODE',
-                'ACTIVE',
-            ], $select
-        );
-
-        $item = $this->getElementsList($iblockId, [
-            'filter' => $filter,
-            'select' => $select,
-            'limit'  => 1,
-        ])->Fetch();
-
-        return $item ? $this->prepareElement($item) : false;
+        return (int) ($item['ID'] ?? 0);
     }
 
     /**
@@ -71,35 +36,19 @@ trait IblockElementTrait
                 'ERR_IB_ELEMENT_ID_NOT_FOUND',
                 [
                     '#IBLOCK_ID#'  => $iblockId,
-                    '#ELEMENT_ID#' => print_r($code, true),
-                ]
-            )
+                    '#ELEMENT_ID#' => var_export($code, true),
+                ],
+            ),
         );
     }
 
-    public function getElementSectionIds(int $elementId): array
-    {
-        $sections = $this->getElementSections($elementId);
-        return array_column($sections, 'ID');
-    }
-
-    public function getElementIpropertyTemplates(int $iblockId, int $elementId): array
-    {
-        $templates = (new IpropertyTemplates($iblockId, $elementId))->findTemplates();
-        return array_column($templates, 'TEMPLATE', 'CODE');
-    }
-
-    public function getElementSections(int $elementId, array $sectionSelect = []): array
-    {
-        $dbres = CIBlockElement::GetElementGroups($elementId, true, $sectionSelect);
-        return $this->fetchAll($dbres);
-    }
-
     /**
-     * Получает элементы инфоблока
+     * Получает элемент инфоблока
      */
-    public function getElements(int $iblockId, array $filter = [], array $select = []): array
+    public function getElement(int $iblockId, array|string $code, array $select = []): bool|array
     {
+        $filter = is_array($code) ? $code : ['=CODE' => $code];
+
         $select = array_merge(
             [
                 'ID',
@@ -108,21 +57,17 @@ trait IblockElementTrait
                 'NAME',
                 'CODE',
                 'ACTIVE',
-            ], $select
+            ],
+            $select,
         );
 
-        $dbres = $this->getElementsList(
-            $iblockId,
-            [
-                'filter' => $filter,
-                'select' => $select,
-            ]
-        );
+        $item = $this->getElementsList($iblockId, [
+            'filter' => $filter,
+            'select' => $select,
+            'limit'  => 1,
+        ])->Fetch();
 
-        return array_map(
-            fn($item) => $this->prepareElement($item),
-            $this->fetchAll($dbres)
-        );
+        return $item ? $this->prepareElement($item) : false;
     }
 
     public function getElementsList(int $iblockId, array $params = []): CIBlockResult
@@ -134,7 +79,8 @@ trait IblockElementTrait
                 'filter' => [],
                 'select' => [],
                 'order'  => ['ID' => 'ASC'],
-            ], $params
+            ],
+            $params,
         );
 
         $params['filter'] = array_merge(
@@ -142,13 +88,13 @@ trait IblockElementTrait
             [
                 'IBLOCK_ID'         => $iblockId,
                 'CHECK_PERMISSIONS' => 'N',
-            ]
+            ],
         );
 
         $navParams = false;
         if ($params['limit'] > 0) {
             if ($params['offset'] > 0) {
-                $pageNum = (int)floor($params['offset'] / $params['limit']) + 1;
+                $pageNum = (int) floor($params['offset'] / $params['limit']) + 1;
                 $navParams = [
                     'nPageSize'       => $params['limit'],
                     'iNumPage'        => $pageNum,
@@ -166,7 +112,66 @@ trait IblockElementTrait
             $params['filter'],
             false,
             $navParams,
-            $params['select']
+            $params['select'],
+        );
+    }
+
+    protected function prepareElement(array $item): array
+    {
+        $item['IBLOCK_SECTION'] = $this->getElementSectionIds($item['ID']);
+
+        $item['IPROPERTY_TEMPLATES'] = $this->getElementIpropertyTemplates($item['IBLOCK_ID'], $item['ID']);
+
+        return $item;
+    }
+
+    public function getElementSectionIds(int $elementId): array
+    {
+        $sections = $this->getElementSections($elementId);
+        return array_column($sections, 'ID');
+    }
+
+    public function getElementSections(int $elementId, array $sectionSelect = []): array
+    {
+        return ArrayHelper::fetchAll(
+            CIBlockElement::GetElementGroups($elementId, true, $sectionSelect)
+        );
+    }
+
+    public function getElementIpropertyTemplates(int $iblockId, int $elementId): array
+    {
+        $templates = (new IpropertyTemplates($iblockId, $elementId))->findTemplates();
+        return array_column($templates, 'TEMPLATE', 'CODE');
+    }
+
+    /**
+     * Получает элементы инфоблока
+     */
+    public function getElements(int $iblockId, array $filter = [], array $select = []): array
+    {
+        $select = array_merge(
+            [
+                'ID',
+                'XML_ID',
+                'IBLOCK_ID',
+                'NAME',
+                'CODE',
+                'ACTIVE',
+            ],
+            $select,
+        );
+
+        $dbres = $this->getElementsList(
+            $iblockId,
+            [
+                'filter' => $filter,
+                'select' => $select,
+            ],
+        );
+
+        return array_map(
+            fn($item) => $this->prepareElement($item),
+            ArrayHelper::fetchAll($dbres),
         );
     }
 
@@ -184,18 +189,18 @@ trait IblockElementTrait
             'ACTIVE',
         ];
 
-        return (int)CIBlockElement::GetList(
+        return (int) CIBlockElement::GetList(
             [],
             $filter,
             [],
             false,
-            $select
+            $select,
         );
     }
 
     /**
-     * @deprecated use saveElementByCode
      * @throws HelperException
+     * @deprecated use saveElementByCode
      */
     public function saveElement(int $iblockId, array $fields = [], array $props = []): int
     {
@@ -221,18 +226,12 @@ trait IblockElementTrait
     }
 
     /**
-     * @throws HelperException
+     * Получает id элемента инфоблока
      */
-    public function saveElementByXmlId(int $iblockId, array $fields = [], array $props = []): int
+    public function getElementId(int $iblockId, array|string $code): int
     {
-        $this->checkRequiredKeys($fields, ['XML_ID']);
-
-        $elementId = $this->getElementId($iblockId, ['=XML_ID' => $fields['XML_ID']]);
-        if ($elementId) {
-            return $this->updateElement($elementId, $fields, $props);
-        }
-
-        return $this->addElement($iblockId, $fields, $props);
+        $item = $this->getElement($iblockId, $code);
+        return (int) ($item['ID'] ?? 0);
     }
 
     /**
@@ -246,9 +245,14 @@ trait IblockElementTrait
         unset($fields['IBLOCK_ID']);
 
         if (!empty($fields)) {
-            $ib = new CIBlockElement;
+            $ib = new CIBlockElement();
             if (!$ib->Update($elementId, $fields)) {
-                throw new HelperException($ib->LAST_ERROR);
+                throw new HelperException(
+                    $ib->LAST_ERROR . " in " . var_export([
+                        'ID'   => $elementId,
+                        'NAME' => $fields['NAME'] ?? '',
+                    ], true),
+                );
             }
         }
 
@@ -281,14 +285,34 @@ trait IblockElementTrait
             $fields['PROPERTY_VALUES'] = $props;
         }
 
-        $ib = new CIBlockElement;
+        $ib = new CIBlockElement();
         $elementId = $ib->Add($fields);
 
         if ($elementId) {
-            return (int)$elementId;
+            return (int) $elementId;
+        }
+        throw new HelperException(
+            $ib->LAST_ERROR . " in " . var_export([
+                'IBLOCK_ID' => $iblockId,
+                'NAME'      => $fields['NAME'],
+                'CODE'      => $fields['CODE'] ?? '',
+            ], true),
+        );
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function saveElementByXmlId(int $iblockId, array $fields = [], array $props = []): int
+    {
+        $this->checkRequiredKeys($fields, ['XML_ID']);
+
+        $elementId = $this->getElementId($iblockId, ['=XML_ID' => $fields['XML_ID']]);
+        if ($elementId) {
+            return $this->updateElement($elementId, $fields, $props);
         }
 
-        throw new HelperException($ib->LAST_ERROR);
+        return $this->addElement($iblockId, $fields, $props);
     }
 
     /**
@@ -346,12 +370,16 @@ trait IblockElementTrait
      */
     public function deleteElement(int $elementId): bool
     {
-        $ib = new CIBlockElement;
+        $ib = new CIBlockElement();
         if ($ib->Delete($elementId)) {
             return true;
         }
 
-        throw new HelperException($ib->LAST_ERROR);
+        throw new HelperException(
+            $ib->LAST_ERROR . " in " . var_export([
+                'ID' => $elementId,
+            ], true),
+        );
     }
 
     /**
@@ -376,14 +404,5 @@ trait IblockElementTrait
             }
         }
         return false;
-    }
-
-    protected function prepareElement(array $item): array
-    {
-        $item['IBLOCK_SECTION'] = $this->getElementSectionIds($item['ID']);
-
-        $item['IPROPERTY_TEMPLATES'] = $this->getElementIpropertyTemplates($item['IBLOCK_ID'], $item['ID']);
-
-        return $item;
     }
 }

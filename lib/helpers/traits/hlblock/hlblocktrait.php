@@ -6,6 +6,7 @@ use Bitrix\Highloadblock\HighloadBlockLangTable;
 use Bitrix\Highloadblock\HighloadBlockTable;
 use Exception;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Helpers\UserTypeEntityHelper;
 use Sprint\Migration\Locale;
 
@@ -21,8 +22,18 @@ trait HlblockTrait
     {
         return array_map(
             fn($item) => $this->prepareExportHlblock($item),
-            $this->getHlblocks($filter)
+            $this->getHlblocks($filter),
         );
+    }
+
+    protected function prepareExportHlblock(array $item): array
+    {
+        ArrayHelper::unsetKeys($item, [
+            'ID',
+            'TITLE',
+        ]);
+
+        return $item;
     }
 
     /**
@@ -38,7 +49,7 @@ trait HlblockTrait
                 [
                     'select' => ['*'],
                     'filter' => $filter,
-                ]
+                ],
             );
             while ($hlblock = $dbres->fetch()) {
                 $result[] = $this->prepareHlblock($hlblock);
@@ -86,7 +97,7 @@ trait HlblockTrait
             $dbres = HighloadBlockLangTable::getList(
                 [
                     'filter' => ['ID' => $hlblockId],
-                ]
+                ],
             );
 
             while ($item = $dbres->fetch()) {
@@ -101,24 +112,27 @@ trait HlblockTrait
         return $result;
     }
 
-    protected function prepareExportHlblock(array $item): array
+    /**
+     * @throws HelperException
+     */
+    public function getFieldNameById(int $hlblockId, int $fieldId): string
     {
-        $this->unsetKeys($item, [
-            'ID',
-            'TITLE',
-        ]);
+        $entityHelper = new UserTypeEntityHelper();
 
-        return $item;
-    }
+        $field = $entityHelper->getUserTypeEntityById($fieldId);
 
-    protected function prepareExportField(array $item): array
-    {
-        $this->unsetKeys($item, [
-            'ID',
-            'TITLE',
-        ]);
+        $entityId = $this->getEntityId($hlblockId);
 
-        return $item;
+        if (!empty($field['FIELD_NAME']) && $entityId == $field['ENTITY_ID']) {
+            return $field['FIELD_NAME'];
+        }
+
+        throw new HelperException(
+            Locale::getMessage('ERR_HLBLOCK_FIELD_NOT_FOUND') . " in " . var_export([
+                'HLBLOCK' => $hlblockId,
+                'FIELD'   => $fieldId,
+            ], true),
+        );
     }
 
     /**
@@ -173,37 +187,10 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function getFieldNameById(int $hlblockId, int $fieldId): string
-    {
-        $entityHelper = new UserTypeEntityHelper();
-
-        $field = $entityHelper->getUserTypeEntityById($fieldId);
-
-        $entityId = $this->getEntityId($hlblockId);
-
-        if (!empty($field['FIELD_NAME']) && $entityId == $field['ENTITY_ID']) {
-            return $field['FIELD_NAME'];
-        }
-
-        throw new HelperException(Locale::getMessage('ERR_HLBLOCK_FIELD_NOT_FOUND'));
-    }
-
-    /**
-     * @throws HelperException
-     */
     public function getFieldType(int $hlblockId, string $fieldName)
     {
         $field = $this->getField($hlblockId, $fieldName);
         return $field['USER_TYPE_ID'];
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function getFieldSettings(int $hlblockName, string $fieldName)
-    {
-        $field = $this->getField($hlblockName, $fieldName);
-        return $field['SETTINGS'];
     }
 
     /**
@@ -214,14 +201,28 @@ trait HlblockTrait
         $entityHelper = new UserTypeEntityHelper();
         $field = $entityHelper->getUserTypeEntity(
             $this->getEntityId($hlblockName),
-            $fieldName
+            $fieldName,
         );
 
         if (!empty($field)) {
             return $field;
         }
 
-        throw new HelperException(Locale::getMessage('ERR_HLBLOCK_FIELD_NOT_FOUND'));
+        throw new HelperException(
+            Locale::getMessage('ERR_HLBLOCK_FIELD_NOT_FOUND') . " in " . var_export([
+                'HLBLOCK' => $hlblockName,
+                'FIELD'   => $fieldName,
+            ], true),
+        );
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getFieldSettings(int $hlblockName, string $fieldName)
+    {
+        $field = $this->getField($hlblockName, $fieldName);
+        return $field['SETTINGS'];
     }
 
     /**
@@ -288,7 +289,7 @@ trait HlblockTrait
      */
     public function getFieldEnumXmlIdsByIds($hlblockName, $fieldName, $valueIds): array
     {
-        $valueIds = $this->makeNonEmptyArray($valueIds);
+        $valueIds = ArrayHelper::makeNonEmptyArray($valueIds);
 
         $field = $this->getField($hlblockName, $fieldName);
         if (empty($field['ENUM_VALUES']) || !is_array($field['ENUM_VALUES'])) {
@@ -311,7 +312,7 @@ trait HlblockTrait
     {
         $field = $this->getField($hlblockName, $fieldName);
 
-        return !empty($field['ID']) ? (int)$field['ID'] : 0;
+        return !empty($field['ID']) ? (int) $field['ID'] : 0;
     }
 
     /**
@@ -326,10 +327,20 @@ trait HlblockTrait
         $entityHelper = new UserTypeEntityHelper();
 
         $field['ENTITY_ID'] = $entityHelper->transformEntityId(
-            $this->getEntityId($hlblockName)
+            $this->getEntityId($hlblockName),
         );
 
         return $entityHelper->saveUserTypeEntity($field);
+    }
+
+    protected function prepareExportField(array $item): array
+    {
+        ArrayHelper::unsetKeys($item, [
+            'ID',
+            'TITLE',
+        ]);
+
+        return $item;
     }
 
     /**
@@ -377,7 +388,7 @@ trait HlblockTrait
             if ($result->isSuccess()) {
                 $this->replaceHblockLangs($result->getId(), $lang);
                 $this->outNotice(Locale::getMessage('HLBLOCK_CREATED', ['#NAME#' => $fields['NAME']]));
-                return (int)$result->getId();
+                return (int) $result->getId();
             }
 
             throw new HelperException(implode(PHP_EOL, $result->getErrorMessages()));
@@ -412,7 +423,7 @@ trait HlblockTrait
             $items = HighloadBlockLangTable::getList(
                 [
                     'filter' => ['ID' => $hlblockId],
-                ]
+                ],
             )->fetchAll();
 
             foreach ($items as $item) {
@@ -444,7 +455,7 @@ trait HlblockTrait
                         'ID'   => $hlblockId,
                         'LID'  => $lid,
                         'NAME' => $item['NAME'],
-                    ]
+                    ],
                 );
 
                 $add++;
@@ -472,9 +483,7 @@ trait HlblockTrait
 
             if ($result->isSuccess()) {
                 $this->replaceHblockLangs($hlblockId, $lang);
-
                 $this->outNotice(Locale::getMessage('HLBLOCK_UPDATED', ['#NAME#' => $fields['NAME']]));
-
                 return $hlblockId;
             }
 
@@ -495,7 +504,7 @@ trait HlblockTrait
 
         return $entityHelper->deleteUserTypeEntity(
             $this->getEntityId($hlblockName),
-            $fieldName
+            $fieldName,
         );
     }
 
@@ -509,7 +518,7 @@ trait HlblockTrait
     {
         $entityHelper = new UserTypeEntityHelper();
         $fields = $entityHelper->exportUserTypeEntities(
-            $this->getEntityId($hlblockName)
+            $this->getEntityId($hlblockName),
         );
 
         foreach ($fields as $index => $field) {
@@ -536,24 +545,6 @@ trait HlblockTrait
     /**
      * @throws HelperException
      */
-    public function getHlblockIfExists($hlblockName): array
-    {
-        $item = $this->getHlblock($hlblockName);
-        if (!empty($item['ID'])) {
-            return $item;
-        }
-
-        throw new HelperException(
-            Locale::getMessage(
-                'ERR_HLBLOCK_NOT_FOUND',
-                ['#HLBLOCK#' => is_array($hlblockName) ? print_r($hlblockName, true) : $hlblockName]
-            )
-        );
-    }
-
-    /**
-     * @throws HelperException
-     */
     public function getHlblockTableName($hlblockName)
     {
         $item = $this->getHlblock($hlblockName);
@@ -571,7 +562,7 @@ trait HlblockTrait
 
         $item = $this->getHlblock($fields['NAME']);
         if ($item) {
-            return (int)$item['ID'];
+            return (int) $item['ID'];
         }
 
         return $this->addHlblock($fields);
@@ -631,6 +622,21 @@ trait HlblockTrait
     {
         $hlblock = $this->getHlblockIfExists($hlblockId);
         return $hlblock['NAME'];
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getHlblockIfExists($hlblockName): array
+    {
+        $item = $this->getHlblock($hlblockName);
+        if (!empty($item['ID'])) {
+            return $item;
+        }
+
+        throw new HelperException(
+            Locale::getMessage('ERR_HLBLOCK_NOT_FOUND', ['#HLBLOCK#' => var_export($hlblockName, true)]),
+        );
     }
 
     /**

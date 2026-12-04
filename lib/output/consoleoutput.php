@@ -3,110 +3,146 @@
 namespace Sprint\Migration\Output;
 
 use Sprint\Migration\Exceptions\ConsoleException;
+use Sprint\Migration\Fields\BuilderField;
+use Sprint\Migration\Fields\CheckboxListField;
+use Sprint\Migration\Fields\RadioListField;
+use Sprint\Migration\Fields\SelectField;
+use Sprint\Migration\Interfaces\ConsoleInterface;
 
-class ConsoleOutput extends AbstractOutput
+class ConsoleOutput extends AbstractOutput implements ConsoleInterface
 {
-    private array $colors  = [
-        '/'            => "\x1b[0m",
-        'tab'          => "\x1b[0m",
-        'unknown'      => "\x1b[0;34m",
-        'installed'    => "\x1b[0;32m",
-        'new'          => "\x1b[0;31m",
-        'blue'         => "\x1b[0;34m",
-        'pink'         => "\x1b[0;35m",
-        'green'        => "\x1b[0;32m",
-        'up'           => "\x1b[0;32m",
-        'red'          => "\x1b[0;31m",
-        'down'         => "\x1b[0;31m",
-        'yellow'       => "\x1b[0;93m",
-        'label'        => "\x1b[47;30m",
-        'label:blue'   => "\x1b[104;30m",
-        'label:pink'   => "\x1b[105;30m",
-        'label:red'    => "\x1b[41;37m",
-        'label:green'  => "\x1b[102;30m",
-        'label:yellow' => "\x1b[103;30m",
-        'b'            => "\x1b[1m",
+    private array $colors = [
+        '[new]'       => "\x1b[0;31m",
+        '[unknown]'   => "\x1b[0;34m",
+        '[installed]' => "\x1b[0;32m",
+
+        '[info]'    => "\x1b[0;34m",
+        '[warning]' => "\x1b[0;31m",
+        '[notice]'  => "\x1b[0;32m",
+        '[error]'   => "\x1b[0;31m",
+        '[success]' => "\x1b[0;32m",
+
+        '[blue]'   => "\x1b[0;34m",
+        '[pink]'   => "\x1b[0;35m",
+        '[green]'  => "\x1b[0;32m",
+        '[red]'    => "\x1b[0;31m",
+        '[yellow]' => "\x1b[0;93m",
+
+        '[label]'        => "\x1b[47;30m",
+        '[label:blue]'   => "\x1b[104;30m",
+        '[label:pink]'   => "\x1b[105;30m",
+        '[label:red]'    => "\x1b[41;37m",
+        '[label:green]'  => "\x1b[102;30m",
+        '[label:yellow]' => "\x1b[103;30m",
+
+        '[b]' => "\x1b[1m",
+        '[-]' => " - ",
+
+        '[/]' => "\x1b[0m",
     ];
-    private bool  $needEol = false;
 
-    public function outProgress(string $msg, int $val, int $total): void
+
+    /**
+     * @throws ConsoleException
+     */
+    public function read(string $msg, ...$vars): string
     {
-        $this->needEol = true;
+        $msg = $this->resolve($msg, $vars);
+        $msg = $this->colorize($msg, '');
+        fwrite(STDOUT, $msg);
 
-        $msg = '[label]' . $msg . ' ' . $val . ' / ' . $total . '[/]';
-
-        fwrite(STDOUT, "\r" . $this->applyFormat($msg));
-    }
-
-    private function applyFormat($msg)
-    {
-        foreach ($this->colors as $key => $val) {
-            $msg = str_replace('[' . $key . ']', $val, $msg);
+        $val = fgets(STDIN);
+        if ($val === false) {
+            // stdin закрыт (запуск без терминала, перенаправление из /dev/null или конец ввода):
+            // новых ответов не будет, иначе конструктор бесконечно повторял бы вопрос
+            throw new ConsoleException(
+                'Input stream is closed, run the command in a terminal or pass the answers via stdin',
+            );
         }
 
-        return $msg;
+        //защищает от разрыва строки и т.п.
+        return trim($val);
     }
 
-    public function out(string $msg, ...$vars): void
+    public function lines(string $msg, string $lines): void
     {
-        if (func_num_args() > 1) {
-            $params = func_get_args();
-            $msg = call_user_func_array('sprintf', $params);
-        }
+        //консольный white-space: pre-line;
 
-        $msg = $this->applyFormat($msg);
+        $lines = $this->colorize($lines, '');
 
-        if ($this->needEol) {
-            $this->needEol = false;
-            fwrite(STDOUT, PHP_EOL . $msg . PHP_EOL);
-        } elseif ($msg) {
-            fwrite(STDOUT, $msg . PHP_EOL);
+        $lines = array_filter(explode(PHP_EOL, trim($lines)), fn($v) => $v !== '');
+
+        foreach ($lines as $line) {
+            fwrite(STDOUT, $msg . $line . PHP_EOL);
         }
     }
 
     /**
      * @throws ConsoleException
      */
-    public function input($field): string|array
+    public function readFieldValue(BuilderField $field, string $code): string
     {
-        if (!empty($field['items'])) {
-            $this->outStructure($field);
-        } elseif (!empty($field['select'])) {
-            $this->outSelect($field);
+        if ($field instanceof CheckboxListField) {
+            $this->printSelectField($field, $code);
+            return $this->read("Select any (separated by space): ");
         }
 
-        fwrite(STDOUT, PHP_EOL . $field['title'] . ':');
-
-        $val = fgets(STDIN);
-        if ($val === false) {
-            // stdin закрыт (запуск без терминала, перенаправление из /dev/null или конец ввода):
-            // новых ответов не будет, иначе конструктор бесконечно повторял бы вопрос
-            throw new ConsoleException('Input stream is closed, run the command in a terminal or pass the answers via stdin');
-        }
-        $val = trim($val);
-
-        if ($field['multiple']) {
-            $val = explode(' ', $val);
-            $val = array_filter($val);
+        if ($field instanceof RadioListField) {
+            $this->printSelectField($field, $code);
+            return $this->read("Select one: ");
         }
 
-        return $val;
+        if ($field instanceof SelectField) {
+            $this->printSelectField($field, $code);
+            return $this->read("Select one: ");
+        }
+
+        return $this->read("[pink](%s) - %s:[/] ", $code, $field->getTitle());
     }
 
-    private function outStructure($field): void
+    private function printSelectField(SelectField $field, string $code): void
     {
-        foreach ($field['items'] as $group) {
-            $this->out('---' . $group['title']);
-            foreach ($group['items'] as $item) {
-                $this->out(' > ' . $item['value'] . ' (' . $item['title'] . ')');
+        $this->print("[pink](%s) - %s[/]", $code, $field->getTitle());
+        $grouped = [];
+        foreach ($field->getOptions() as $item) {
+            $group = $item['group'] ?? '-';
+            $grouped[$group][] = $item;
+        }
+
+        foreach ($grouped as $groupName => $groupItems) {
+            if ($groupName !== '-') {
+                $this->print('[blue]  %s[/]', $groupName);
+            }
+            foreach ($groupItems as $item) {
+                $this->print('    ([yellow]%s[/]) %s', $item['id'], $item['name']);
             }
         }
     }
 
-    private function outSelect($field): void
+    protected function writeMessage(string $msg, string $type): void
     {
-        foreach ($field['select'] as $item) {
-            $this->out(' > ' . $item['value'] . ' (' . $item['title'] . ')');
+        $msg = $this->colorize($msg, $type);
+
+        fwrite(STDOUT, $msg . PHP_EOL);
+    }
+
+    protected function writeProgress(string $msg, int $val, int $total): void
+    {
+        $msg = $this->colorize("$msg: $val / $total", 'label');
+
+        fwrite(STDOUT, "\r" . $msg);
+        if ($val >= $total) {
+            fwrite(STDOUT, PHP_EOL);
         }
     }
+
+    private function colorize(string $msg, string $type): string
+    {
+        return str_replace(
+            array_keys($this->colors),
+            array_values($this->colors),
+            $type ? "[$type]{$msg}[/]" : $msg,
+        );
+    }
+
 }

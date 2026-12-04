@@ -2,96 +2,21 @@
 
 namespace Sprint\Migration\Helpers\Traits\Iblock;
 
+use Bitrix\Iblock\SectionPropertyTable;
 use CIBlockSection;
 use Sprint\Migration\Exceptions\HelperException;
+use Sprint\Migration\Helpers\ArrayHelper;
 use Sprint\Migration\Locale;
-use Bitrix\Iblock\SectionPropertyTable;
 
 trait IblockSectionTrait
 {
     /**
-     * Получает id секции инфоблока
-     */
-    public function getSectionId(int $iblockId, array|string $code): int
-    {
-        $item = $this->getSection($iblockId, $code);
-        return (int)($item['ID'] ?? 0);
-    }
-
-    /**
      * @throws HelperException
+     * @deprecated use saveSectionByCode
      */
-    public function getSectionIdIfExists(int $iblockId, array|string $code): int
+    public function saveSection(int $iblockId, array $fields): int
     {
-        $item = $this->getSectionIfExists($iblockId, $code);
-        return (int)($item['ID'] ?? 0);
-    }
-
-    /**
-     * Получает секцию инфоблока
-     */
-    public function getSection(int $iblockId, string|array $code): array|false
-    {
-        $filter = is_array($code) ? $code : ['=CODE' => $code];
-
-        $sections = $this->getSections($iblockId, $filter);
-
-        return (isset($sections[0])) ? $sections[0] : false;
-    }
-
-    /**
-     * @throws HelperException
-     */
-    public function getSectionIfExists(int $iblockId, string|array $code): array
-    {
-        $section = $this->getSection($iblockId, $code);
-
-        if (!empty($section['ID'])) {
-            return $section;
-        }
-
-        throw new HelperException(
-            Locale::getMessage(
-                'ERR_IB_SECTION_ID_NOT_FOUND',
-                [
-                    '#IBLOCK_ID#'  => $iblockId,
-                    '#SECTION_ID#' => print_r($code, true),
-                ]
-            )
-        );
-    }
-
-    /**
-     * Получает секции инфоблока
-     */
-    public function getSections(int $iblockId, array $filter = []): array
-    {
-        $filter['IBLOCK_ID'] = $iblockId;
-        $filter['CHECK_PERMISSIONS'] = 'N';
-
-        $dbres = CIBlockSection::GetList(
-            [
-                'SORT' => 'ASC',
-            ], $filter, false, [
-                'ID',
-                'NAME',
-                'CODE',
-                'IBLOCK_SECTION_ID',
-                'SORT',
-                'ACTIVE',
-                'XML_ID',
-                'PICTURE',
-                'DESCRIPTION',
-                'DESCRIPTION_TYPE',
-                'LEFT_MARGIN',
-                'RIGHT_MARGIN',
-                'DEPTH_LEVEL',
-                'DETAIL_PICTURE',
-                'UF_*',
-            ]
-        );
-
-        return $this->fetchAll($dbres);
+        return $this->saveSectionByCode($iblockId, $fields);
     }
 
     /**
@@ -113,29 +38,71 @@ trait IblockSectionTrait
     }
 
     /**
-     * @throws HelperException
-     * @deprecated use saveSectionByCode
+     * Получает секцию инфоблока
      */
-    public function saveSection(int $iblockId, array $fields): int
+    public function getSection(int $iblockId, string|array $code): array|false
     {
-        return $this->saveSectionByCode($iblockId, $fields);
+        $filter = is_array($code) ? $code : ['=CODE' => $code];
+
+        $sections = $this->getSections($iblockId, $filter);
+
+        return (isset($sections[0])) ? $sections[0] : false;
     }
 
     /**
-     * Добавляет секцию инфоблока если она не существует
+     * Получает секции инфоблока
+     */
+    public function getSections(int $iblockId, array $filter = []): array
+    {
+        $filter['IBLOCK_ID'] = $iblockId;
+        $filter['CHECK_PERMISSIONS'] = 'N';
+
+        $dbres = CIBlockSection::GetList(
+            [
+                'SORT' => 'ASC',
+            ],
+            $filter,
+            false,
+            [
+                'ID',
+                'NAME',
+                'CODE',
+                'IBLOCK_SECTION_ID',
+                'SORT',
+                'ACTIVE',
+                'XML_ID',
+                'PICTURE',
+                'DESCRIPTION',
+                'DESCRIPTION_TYPE',
+                'LEFT_MARGIN',
+                'RIGHT_MARGIN',
+                'DEPTH_LEVEL',
+                'DETAIL_PICTURE',
+                'UF_*',
+            ],
+        );
+
+        return ArrayHelper::fetchAll($dbres);
+    }
+
+    /**
+     * Обновляет секцию инфоблока
      *
      * @throws HelperException
      */
-    public function addSectionIfNotExists(int $iblockId, array $fields): int
+    public function updateSection(int $sectionId, array $fields): int
     {
-        $this->checkRequiredKeys($fields, ['CODE']);
-
-        $item = $this->getSection($iblockId, $fields['CODE']);
-        if ($item) {
-            return $item['ID'];
+        $ib = new CIBlockSection();
+        if ($ib->Update($sectionId, $fields)) {
+            return $sectionId;
         }
 
-        return $this->addSection($iblockId, $fields);
+        throw new HelperException(
+            $ib->LAST_ERROR . " in " . var_export([
+                'ID'   => $sectionId,
+                'NAME' => $fields['NAME'] ?? '',
+            ], true),
+        );
     }
 
     /**
@@ -159,14 +126,37 @@ trait IblockSectionTrait
         $fields = array_replace_recursive($default, $fields);
         $fields['IBLOCK_ID'] = $iblockId;
 
-        $ib = new CIBlockSection;
+        $ib = new CIBlockSection();
         $id = $ib->Add($fields);
 
         if ($id) {
             return $id;
         }
 
-        throw new HelperException($ib->LAST_ERROR);
+        throw new HelperException(
+            $ib->LAST_ERROR . " in " . var_export([
+                'IBLOCK_ID' => $iblockId,
+                'CODE'      => $fields['CODE'] ?? '',
+                'NAME'      => $fields['NAME'] ?? '',
+            ], true),
+        );
+    }
+
+    /**
+     * Добавляет секцию инфоблока если она не существует
+     *
+     * @throws HelperException
+     */
+    public function addSectionIfNotExists(int $iblockId, array $fields): int
+    {
+        $this->checkRequiredKeys($fields, ['CODE']);
+
+        $item = $this->getSection($iblockId, $fields['CODE']);
+        if ($item) {
+            return $item['ID'];
+        }
+
+        return $this->addSection($iblockId, $fields);
     }
 
     /**
@@ -186,21 +176,6 @@ trait IblockSectionTrait
         }
 
         return false;
-    }
-
-    /**
-     * Обновляет секцию инфоблока
-     *
-     * @throws HelperException
-     */
-    public function updateSection(int $sectionId, array $fields): int
-    {
-        $ib = new CIBlockSection;
-        if ($ib->Update($sectionId, $fields)) {
-            return $sectionId;
-        }
-
-        throw new HelperException($ib->LAST_ERROR);
     }
 
     /**
@@ -226,12 +201,16 @@ trait IblockSectionTrait
      */
     public function deleteSection(int $sectionId): bool
     {
-        $ib = new CIBlockSection;
+        $ib = new CIBlockSection();
         if ($ib->Delete($sectionId)) {
             return true;
         }
 
-        throw new HelperException($ib->LAST_ERROR);
+        throw new HelperException(
+            $ib->LAST_ERROR . " in " . var_export([
+                'ID' => $sectionId,
+            ], true),
+        );
     }
 
     /**
@@ -252,6 +231,37 @@ trait IblockSectionTrait
             ]);
         }
         return $sectionId;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getSectionIdIfExists(int $iblockId, array|string $code): int
+    {
+        $item = $this->getSectionIfExists($iblockId, $code);
+        return (int) ($item['ID'] ?? 0);
+    }
+
+    /**
+     * @throws HelperException
+     */
+    public function getSectionIfExists(int $iblockId, string|array $code): array
+    {
+        $section = $this->getSection($iblockId, $code);
+
+        if (!empty($section['ID'])) {
+            return $section;
+        }
+
+        throw new HelperException(
+            Locale::getMessage(
+                'ERR_IB_SECTION_ID_NOT_FOUND',
+                [
+                    '#IBLOCK_ID#'  => $iblockId,
+                    '#SECTION_ID#' => var_export($code, true),
+                ],
+            ),
+        );
     }
 
     /**
@@ -298,8 +308,8 @@ trait IblockSectionTrait
             if (empty($item['NAME'])) {
                 throw new HelperException(
                     Locale::getMessage(
-                        'ERR_IB_SECTION_NAME_NOT_FOUND'
-                    )
+                        'ERR_IB_SECTION_NAME_NOT_FOUND',
+                    ),
                 );
             }
 
@@ -314,15 +324,16 @@ trait IblockSectionTrait
             if (!empty($item['SECTION_PROPERTY']) && is_array($item['SECTION_PROPERTY'])) {
                 $item['SECTION_PROPERTY'] = $this->importSectionPropertyLinks(
                     $iblockId,
-                    $item['SECTION_PROPERTY']
+                    $item['SECTION_PROPERTY'],
                 );
             }
 
             $sectionId = $this->getSectionId(
-                $iblockId, [
+                $iblockId,
+                [
                     '=NAME'      => $item['NAME'],
                     'SECTION_ID' => $parentId,
-                ]
+                ],
             );
 
             if ($sectionId) {
@@ -337,80 +348,9 @@ trait IblockSectionTrait
         }
     }
 
-    public function getSectionsTree(int $iblockId): array
-    {
-        $sections = $this->getSections($iblockId);
-        return $this->buildSectionsTree($iblockId, $sections);
-    }
-
-    public function exportSectionsTree(int $iblockId): array
-    {
-        $sections = $this->getSections($iblockId);
-        return $this->buildSectionsTree($iblockId, $sections, 0, true);
-    }
-
-    protected function buildSectionsTree(int $iblockId, array &$sections, int $parentId = 0, bool $export = false): array
-    {
-        $branch = [];
-        foreach ($sections as $section) {
-            if ((int)$section['IBLOCK_SECTION_ID'] == $parentId) {
-                $childs = $this->buildSectionsTree($iblockId, $sections, $section['ID'], $export);
-
-                if ($export) {
-                    $sectionProperty = $this->exportSectionPropertyLinks($iblockId, (int)$section['ID']);
-                    if (!empty($sectionProperty)) {
-                        $section['SECTION_PROPERTY'] = $sectionProperty;
-                    }
-
-                    $this->unsetKeys($section, [
-                        'ID',
-                        'IBLOCK_SECTION_ID',
-                        'LEFT_MARGIN',
-                        'RIGHT_MARGIN',
-                        'DEPTH_LEVEL',
-                    ]);
-                }
-
-                if (!empty($childs)) {
-                    $section['CHILDS'] = $childs;
-                }
-                $branch[] = $section;
-            }
-        }
-        return $branch;
-    }
-
-    protected function exportSectionPropertyLinks(int $iblockId, int $sectionId): array
-    {
-        if ($sectionId <= 0) {
-            return [];
-        }
-
-        $result = [];
-        $links = SectionPropertyTable::getList([
-            'filter' => [
-                'IBLOCK_ID'   => $iblockId,
-                'SECTION_ID'  => $sectionId,
-            ],
-        ])->fetchAll();
-
-        foreach ($links as $link) {
-            $property = $this->getProperty($iblockId, ['ID' => (int)$link['PROPERTY_ID']]);
-            if (empty($property['CODE'])) {
-                continue;
-            }
-
-            $result[$property['CODE']] = [
-                'SMART_FILTER'     => $link['SMART_FILTER'] === true || $link['SMART_FILTER'] === 'Y' ? 'Y' : 'N',
-                'DISPLAY_TYPE'     => (string)$link['DISPLAY_TYPE'],
-                'DISPLAY_EXPANDED' => $link['DISPLAY_EXPANDED'] === true || $link['DISPLAY_EXPANDED'] === 'Y' ? 'Y' : 'N',
-                'FILTER_HINT'      => (string)$link['FILTER_HINT'],
-            ];
-        }
-
-        return $result;
-    }
-
+    /**
+     * @throws HelperException
+     */
     protected function importSectionPropertyLinks(int $iblockId, array $links): array
     {
         $result = [];
@@ -430,6 +370,97 @@ trait IblockSectionTrait
         }
 
         return $result;
+    }
+
+    /**
+     * Получает id секции инфоблока
+     */
+    public function getSectionId(int $iblockId, array|string $code): int
+    {
+        $item = $this->getSection($iblockId, $code);
+        return (int) ($item['ID'] ?? 0);
+    }
+
+    public function getSectionsTree(int $iblockId): array
+    {
+        $sections = $this->getSections($iblockId);
+        return $this->buildSectionsTree($iblockId, $sections);
+    }
+
+    protected function buildSectionsTree(
+        int $iblockId,
+        array &$sections,
+        int $parentId = 0,
+        bool $export = false,
+    ): array {
+        $branch = [];
+        foreach ($sections as $section) {
+            if ((int) $section['IBLOCK_SECTION_ID'] == $parentId) {
+                $childs = $this->buildSectionsTree($iblockId, $sections, $section['ID'], $export);
+
+                if ($export) {
+                    $sectionProperty = $this->exportSectionPropertyLinks($iblockId, (int) $section['ID']);
+                    if (!empty($sectionProperty)) {
+                        $section['SECTION_PROPERTY'] = $sectionProperty;
+                    }
+
+                    ArrayHelper::unsetKeys($section, [
+                        'ID',
+                        'IBLOCK_SECTION_ID',
+                        'LEFT_MARGIN',
+                        'RIGHT_MARGIN',
+                        'DEPTH_LEVEL',
+                    ]);
+                }
+
+                if (!empty($childs)) {
+                    $section['CHILDS'] = $childs;
+                }
+                $branch[] = $section;
+            }
+        }
+        return $branch;
+    }
+
+    /**
+     * @throws HelperException
+     */
+    protected function exportSectionPropertyLinks(int $iblockId, int $sectionId): array
+    {
+        if ($sectionId <= 0) {
+            return [];
+        }
+
+        $result = [];
+        $links = SectionPropertyTable::getList([
+            'filter' => [
+                'IBLOCK_ID'  => $iblockId,
+                'SECTION_ID' => $sectionId,
+            ],
+        ])->fetchAll();
+
+        foreach ($links as $link) {
+            $property = $this->getProperty($iblockId, ['ID' => (int) $link['PROPERTY_ID']]);
+            if (empty($property['CODE'])) {
+                continue;
+            }
+
+            $result[$property['CODE']] = [
+                'SMART_FILTER'     => $link['SMART_FILTER'] === true || $link['SMART_FILTER'] === 'Y' ? 'Y' : 'N',
+                'DISPLAY_TYPE'     => (string) $link['DISPLAY_TYPE'],
+                'DISPLAY_EXPANDED' => $link['DISPLAY_EXPANDED'] === true || $link['DISPLAY_EXPANDED'] === 'Y' ? 'Y'
+                    : 'N',
+                'FILTER_HINT'      => (string) $link['FILTER_HINT'],
+            ];
+        }
+
+        return $result;
+    }
+
+    public function exportSectionsTree(int $iblockId): array
+    {
+        $sections = $this->getSections($iblockId);
+        return $this->buildSectionsTree($iblockId, $sections, 0, true);
     }
 
 }

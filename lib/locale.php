@@ -4,19 +4,6 @@ namespace Sprint\Migration;
 
 class Locale
 {
-    public static function loadLocale(string $lang, array $loc): void
-    {
-        global $MESS;
-        foreach ($loc as $shortName => $msg) {
-            $MESS[self::getMessageName($shortName, $lang)] = $msg;
-        }
-    }
-
-    public static function getMessageName(string $shortName, string $lang = 'ru'): string
-    {
-        return strtoupper('SPRINT_MIGRATION_' . $lang . '_' . $shortName);
-    }
-
     public static function getDefaultLang(): string
     {
         $lang = defined('LANGUAGE_ID') ? LANGUAGE_ID : 'ru';
@@ -24,30 +11,41 @@ class Locale
         return $lang === 'en' ? 'en' : 'ru';
     }
 
-    public static function getMessage(string $shortName, array $replaces = [], $default = '')
+    public static function getMessage(string $shortName, array $replaces = [], $default = ''): string
     {
         $replaces = array_filter($replaces, fn($v) => is_scalar($v));
 
-        $lang = self::getDefaultLang();
-
-        $msg = GetMessage(self::getMessageName($shortName, $lang), $replaces);
+        $msg = (string) GetMessage("SPRINT_MIGRATION_$shortName", $replaces);
 
         return ($msg) ?: ($default ?: $shortName);
     }
 
-    public static function loadDefault(): void
+    public static function getPhpVersionMessage(): string
     {
-        $lang = self::getDefaultLang();
+        $v = defined('PHP_VERSION') ? PHP_VERSION : '';
+        return self::getMessage('PHP_VERSION', ['#NAME#' => $v]);
+    }
 
-        $files = [
-            'ru' => __DIR__ . '/../locale/ru.php',
-            'en' => __DIR__ . '/../locale/en.php',
-        ];
+    public static function getModuleVersionMessage(): string
+    {
+        $v = Module::getVersion();
+        return self::getMessage('MODULE_VERSION', ['#NAME#' => $v]);
+    }
 
-        if (isset($files[$lang])) {
-            include($files[$lang]);
-        } else {
-            include($files['ru']);
-        }
+    public static function getModuleIdentyMessage(): string
+    {
+        $v = Module::ID;
+        return self::getMessage('MODULE_IDENTY', ['#ID#' => $v]);
+    }
+
+    public static function getBitrixVersionMessage(): string
+    {
+        $v = defined('SM_VERSION') ? SM_VERSION : '';
+        return self::getMessage('BITRIX_VERSION', ['#NAME#' => $v]);
+    }
+
+    public static function getCurrentUserMessage(int $id, string $login): string
+    {
+        return self::getMessage('CURRENT_USER', ['#ID#' => $id, '#LOGIN#' => $login]);
     }
 }
