@@ -51,7 +51,7 @@
     padding: 10px;
     -webkit-box-sizing: border-box;
             box-sizing: border-box;
-    min-height: 55px;
+    /*min-height: 55px;*/
 }
 
 .sp-col-p0 {

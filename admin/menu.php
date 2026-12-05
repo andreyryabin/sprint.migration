@@ -1,12 +1,10 @@
 <?php
-global $APPLICATION;
-
 use Bitrix\Main\Loader;
 use Sprint\Migration\Enum\VersionEnum;
 use Sprint\Migration\Locale;
 use Sprint\Migration\ConfigManager;
 
-if ($APPLICATION->GetGroupRight('sprint.migration') == 'D') {
+if (CMain::GetUserRight('sprint.migration') !== 'W') {
     return false;
 }
 

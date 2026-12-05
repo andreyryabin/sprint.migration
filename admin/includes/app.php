@@ -1,14 +1,14 @@
 <?php
 
+use Bitrix\Main\Web\Json;
 use Sprint\Migration\ConfigManager;
 use Sprint\Migration\VersionConfig;
 
-/** @var VersionConfig $versionConfig */
+CJSCore::Init(['sprint_migration']);
 
-
-CJSCore::RegisterExt('sprint_migration_app', include __DIR__ . '/config.php');
-
-CJSCore::Init(['sprint_migration_app']);
+/**
+ * @var VersionConfig $versionConfig
+ */
 
 $otherConfigs = [];
 foreach (ConfigManager::getInstance()->getList() as $configItem) {
@@ -17,17 +17,20 @@ foreach (ConfigManager::getInstance()->getList() as $configItem) {
     }
 }
 
-$props = htmlspecialchars(json_encode([
+$props = Json::encode([
     'config'       => $versionConfig->getName(),
     'webdir'       => $versionConfig->getWebDir(),
     'lang'         => LANGUAGE_ID,
     'site'         => SITE_ID,
     'otherConfigs' => $otherConfigs,
-], JSON_UNESCAPED_UNICODE));
+], JSON_UNESCAPED_UNICODE);
 
 
-echo '<div id="sprint_migration_app" data-props="' . $props . '">intialize ..</div>';
+?>
 
-echo '<script type="text/javascript">';
-include __DIR__ . '/dist/index.bundle.js';
-echo '</script>';
+<div id="sprint_migration_app">...</div>
+<script type="text/javascript">
+    BX.ready(() => {
+        BX.SprintMigration.createApp(BX('sprint_migration_app'), <?=$props?>)
+    })
+</script>

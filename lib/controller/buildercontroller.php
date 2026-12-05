@@ -12,8 +12,8 @@ use CMain;
 use Sprint\Migration\Builder;
 use Sprint\Migration\BuilderManager;
 use Sprint\Migration\ConfigManager;
-use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\BuilderDisabledException;
+use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
@@ -99,7 +99,7 @@ class BuilderController extends Controller
 
     protected function processBeforeAction(Action $action): bool
     {
-        if (CMain::GetUserRight(Module::ID) == 'D') {
+        if (CMain::GetUserRight(Module::ID) !== 'W') {
             $this->addError(new Error('ACCESS_DENIED'));
             return false;
         }

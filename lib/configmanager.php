@@ -133,7 +133,7 @@ class ConfigManager
     }
 
     /**
-     * @return array|VersionConfig[]
+     * @return VersionConfig[]
      */
     public function getList(): array
     {

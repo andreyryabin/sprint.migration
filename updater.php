@@ -29,6 +29,7 @@ if ($updater && $updater instanceof CUpdater) {
     ];
 
     $filesToRemove = [
+        '/admin/includes/config_list.php',
         '/admin/includes/builder_form.php',
         '/admin/includes/builder_group.php',
         '/admin/includes/interface.php',

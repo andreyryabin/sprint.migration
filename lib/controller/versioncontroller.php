@@ -186,7 +186,7 @@ class VersionController extends Controller
 
     protected function processBeforeAction(Action $action): bool
     {
-        if (CMain::GetUserRight(Module::ID) == 'D') {
+        if (CMain::GetUserRight(Module::ID) !== 'W') {
             $this->addError(new Error('ACCESS_DENIED'));
             return false;
         }

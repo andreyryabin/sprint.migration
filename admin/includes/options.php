@@ -24,7 +24,7 @@ if ($request->isPost() && check_bitrix_sessid()) {
 
     if ($request->getPost("configuration_create")) {
         if (ConfigManager::getInstance()->createConfig(
-                $request->getPost('configuration_name')
+            $request->getPost('configuration_name'),
         )) {
             $output->outSuccess(Locale::getMessage('BUILDER_Configurator_success'));
         } else {
@@ -85,7 +85,3 @@ if ($request->isPost() && check_bitrix_sessid()) {
         </div>
     </div>
 </div>
-
-<div class="sp-separator"></div>
-
-<?php include __DIR__ . '/config_list.php' ?>

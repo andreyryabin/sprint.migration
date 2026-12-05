@@ -13,14 +13,14 @@ use Sprint\Migration\ConfigManager;
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true) {
     die();
 }
-global $APPLICATION;
+
 try {
 
     if (!Loader::includeModule('sprint.migration')) {
         Throw new Exception('need to install module sprint.migration');
     }
 
-    if ($APPLICATION->GetGroupRight('sprint.migration') == 'D') {
+    if (CMain::GetUserRight('sprint.migration') !== 'W') {
         Throw new Exception(Locale::getMessage("ACCESS_DENIED"));
     }
 
