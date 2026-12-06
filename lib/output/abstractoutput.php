@@ -8,45 +8,54 @@ use Throwable;
 
 abstract class AbstractOutput implements OutputInterface
 {
-    public function __construct(private readonly ?LoggerInterface $logger = null) {}
+    public function __construct(
+        private readonly ?LoggerInterface $logger = null,
+        private readonly OutputMode $mode = OutputMode::Normal,
+    ) {}
 
-    public function out(string $msg, ...$vars): void
+    abstract protected function writeMessage(string $msg, string $type): void;
+
+    abstract protected function writeProgress(string $msg, int $val, int $total): void;
+
+    public function outDebug(string $msg, ...$vars): void
     {
         $msg = $this->resolve($msg, $vars);
 
-        $this->writeMessage($msg, '');
+        if ($this->mode->allows('debug')) {
+            $this->writeMessage($msg, 'debug');
+        }
 
         $this->logger?->debug($msg);
     }
 
-    public function print(string $msg, ...$vars): void
-    {
-        $msg = $this->resolve($msg, $vars);
-
-        $this->writeMessage($msg, '');
-    }
-
-    protected function resolve(string $msg, array $vars): string
-    {
-        return $vars ? vsprintf($msg, $vars) : $msg;
-    }
-
-    abstract protected function writeMessage(string $msg, string $type): void;
-
     public function outProgress(string $msg, int $val, int $total): void
     {
-        $this->writeProgress($msg, $val, $total);
+        if ($this->mode->allows('debug')) {
+            $this->writeProgress($msg, $val, $total);
+        }
 
         $this->logger?->debug("$msg: $val / $total");
     }
 
-    abstract protected function writeProgress(string $msg, int $val, int $total): void;
 
     public function outInfo(string $msg, ...$vars): void
     {
         $msg = $this->resolve($msg, $vars);
 
-        $this->writeMessage($msg, 'info');
+        if ($this->mode->allows('info')) {
+            $this->writeMessage($msg, 'info');
+        }
+
+        $this->logger?->info($msg);
+    }
+
+    public function outResult(string $msg, ...$vars): void
+    {
+        $msg = $this->resolve($msg, $vars);
+
+        if ($this->mode->allows('result')) {
+            $this->writeMessage($msg, 'result');
+        }
 
         $this->logger?->info($msg);
     }
@@ -55,7 +64,9 @@ abstract class AbstractOutput implements OutputInterface
     {
         $msg = $this->resolve($msg, $vars);
 
-        $this->writeMessage($msg, 'success');
+        if ($this->mode->allows('success')) {
+            $this->writeMessage($msg, 'success');
+        }
 
         $this->logger?->notice($msg);
     }
@@ -64,22 +75,58 @@ abstract class AbstractOutput implements OutputInterface
     {
         $msg = $this->resolve($msg, $vars);
 
-        $this->writeMessage($msg, 'notice');
+        if ($this->mode->allows('notice')) {
+            $this->writeMessage($msg, 'notice');
+        }
 
         $this->logger?->notice($msg);
     }
+
+    public function outWarning(string $msg, ...$vars): void
+    {
+        $msg = $this->resolve($msg, $vars);
+
+        if ($this->mode->allows('warning')) {
+            $this->writeMessage($msg, 'warning');
+        }
+
+        $this->logger?->warning($msg);
+    }
+
 
     public function outError(string $msg, ...$vars): void
     {
         $msg = $this->resolve($msg, $vars);
 
-        $this->writeMessage($msg, 'error');
+        if ($this->mode->allows('error')) {
+            $this->writeMessage($msg, 'error');
+        }
 
         $this->logger?->error($msg);
     }
 
+    public function outException(?Throwable $exception = null): void
+    {
+        if (!$exception) {
+            return;
+        }
+
+        $this->outError(
+            "[%s] %s (%s) in %s:%d",
+            get_class($exception),
+            $exception->getMessage(),
+            $exception->getCode(),
+            $this->makeRelative($exception->getFile(), 2),
+            $exception->getLine(),
+        );
+    }
+
     public function outDiff(array $exists, array $fields): void
     {
+        if (!$this->mode->allows('debug')) {
+            return;
+        }
+
         $from = ArrayHelper::makeFlatArray($exists);
         $to = ArrayHelper::makeFlatArray($fields);
 
@@ -100,29 +147,16 @@ abstract class AbstractOutput implements OutputInterface
         }
     }
 
-    public function outException(?Throwable $exception = null): void
-    {
-        if (!$exception) {
-            return;
-        }
-
-        $this->outWarning(
-            "[%s] %s (%s) in %s:%d",
-            get_class($exception),
-            $exception->getMessage(),
-            $exception->getCode(),
-            $this->makeRelative($exception->getFile(), 2),
-            $exception->getLine(),
-        );
-    }
-
-    public function outWarning(string $msg, ...$vars): void
+    public function print(string $msg, ...$vars): void
     {
         $msg = $this->resolve($msg, $vars);
 
-        $this->writeMessage($msg, 'warning');
+        $this->writeMessage($msg, 'debug');
+    }
 
-        $this->logger?->warning($msg);
+    protected function resolve(string $msg, array $vars): string
+    {
+        return $vars ? vsprintf($msg, $vars) : $msg;
     }
 
     private function makeRelative(string $path, int $depth = 0): string

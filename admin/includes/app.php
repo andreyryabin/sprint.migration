@@ -18,12 +18,12 @@ foreach (ConfigManager::getInstance()->getList() as $configItem) {
 }
 
 $props = Json::encode([
-    'config'       => $versionConfig->getName(),
-    'webdir'       => $versionConfig->getWebDir(),
-    'lang'         => LANGUAGE_ID,
-    'site'         => SITE_ID,
-    'otherConfigs' => $otherConfigs,
-], JSON_UNESCAPED_UNICODE);
+        'config'       => $versionConfig->getName(),
+        'webdir'       => $versionConfig->getWebDir(),
+        'lang'         => LANGUAGE_ID,
+        'site'         => SITE_ID,
+        'otherConfigs' => $otherConfigs,
+]);
 
 
 ?>
@@ -31,6 +31,6 @@ $props = Json::encode([
 <div id="sprint_migration_app">...</div>
 <script type="text/javascript">
     BX.ready(() => {
-        BX.SprintMigration.createApp(BX('sprint_migration_app'), <?=$props?>)
+        BX.SprintMigration.createApp(BX('sprint_migration_app'), <?=$props?>);
     })
 </script>

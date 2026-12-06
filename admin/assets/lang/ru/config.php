@@ -36,3 +36,7 @@ $MESS["{$prefix}TOGGLE_OLDER"] = "Не поддерживаемые";
 $MESS["{$prefix}TOGGLE_EXCHANGE"] = "Содержат выгрузку";
 $MESS["{$prefix}BUILDER_NEXT"] = "Продолжить";
 $MESS["{$prefix}BUILDER_RESET"] = "Сбросить";
+$MESS["{$prefix}OUTPUT_MODE"] = "Вывод сообщений";
+$MESS["{$prefix}OUTPUT_NORMAL"] = "Подробный (normal)";
+$MESS["{$prefix}OUTPUT_QUIET"] = "Тихий (quiet)";
+$MESS["{$prefix}OUTPUT_SILENT"] = "Только ошибки (silent)";

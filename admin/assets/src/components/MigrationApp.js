@@ -34,7 +34,8 @@ export const MigrationApp = {
     },
     data() {
         return {
-            activeTab: 'versions'
+            activeTab: 'versions',
+            outputMode: '',
         }
     },
     methods: {
@@ -58,6 +59,7 @@ export const MigrationApp = {
           <MigrationVersions
               ref="versions"
               :config="config"
+              :outputMode="outputMode"
               :otherConfigs="otherConfigs"
               :webdir="webdir"
               :lang="lang"
@@ -67,8 +69,9 @@ export const MigrationApp = {
         <template v-slot:builders>
           <MigrationBuilders
               ref="builders"
-              :lang="lang"
               :config="config"
+              :outputMode="outputMode"
+              :lang="lang"
           />
         </template>
       </MigrationTabs>

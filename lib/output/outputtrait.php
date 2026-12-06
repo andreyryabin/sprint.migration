@@ -16,7 +16,7 @@ trait OutputTrait
 
     protected function out(string $msg, ...$vars): void
     {
-        $this->output?->out($msg, ...$vars);
+        $this->output?->outDebug($msg, ...$vars);
     }
 
     protected function outProgress(string $msg, int $val, int $total): void
@@ -32,6 +32,11 @@ trait OutputTrait
     protected function outInfo(string $msg, ...$vars): void
     {
         $this->output?->outInfo($msg, ...$vars);
+    }
+
+    protected function outResult(string $msg, ...$vars): void
+    {
+        $this->output?->outResult($msg, ...$vars);
     }
 
     protected function outSuccess(string $msg, ...$vars): void

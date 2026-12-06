@@ -26,8 +26,8 @@ TEXT;
         $this->out('Примеры вывода сообщений');
         $this->out('Используется [b]sprintf[/], напишем пару чисел %d %d и строку %s', 199, 200, 'hello');
         $this->out('[blue]Но еще можно[/] [red]раскрашивать[/] и делать [b]жирным[/]');
-        $this->outSuccess('Все готово на %d%%', 100);
-        $this->outError('Ошибка');
+        $this->outNotice('Все готово на %d%%', 100);
+        $this->outWarning('Ошибка');
         $this->outProgress('Прогресс', 10, 100);
     }
 

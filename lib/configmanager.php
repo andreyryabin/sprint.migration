@@ -195,7 +195,7 @@ class ConfigManager
     /**
      * @throws MigrationException
      */
-    public function get(string $name): VersionConfig
+    public function get(?string $name): VersionConfig
     {
         if (isset($this->collection[$name])) {
             return $this->collection[$name];

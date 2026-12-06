@@ -6,13 +6,15 @@ use Throwable;
 
 interface OutputInterface
 {
-    public function out(string $msg, ...$vars): void;
+    public function outDebug(string $msg, ...$vars): void;
 
     public function outProgress(string $msg, int $val, int $total): void;
 
     public function outNotice(string $msg, ...$vars): void;
 
     public function outInfo(string $msg, ...$vars): void;
+
+    public function outResult(string $msg, ...$vars): void;
 
     public function outSuccess(string $msg, ...$vars): void;
 

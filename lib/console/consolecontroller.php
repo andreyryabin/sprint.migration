@@ -9,13 +9,14 @@ use Sprint\Migration\BuilderManager;
 use Sprint\Migration\ConfigManager;
 use Sprint\Migration\Entity\VersionEntity;
 use Sprint\Migration\Enum\VersionEnum;
-use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\BuilderDisabledException;
+use Sprint\Migration\Exceptions\BuilderException;
 use Sprint\Migration\Exceptions\ConsoleException;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
 use Sprint\Migration\Output\ConsoleOutput;
+use Sprint\Migration\Output\OutputMode;
 use Sprint\Migration\Traits\CurrentUserTrait;
 use Sprint\Migration\Traits\LegacyConsoleTrait;
 use Sprint\Migration\VersionConfig;
@@ -48,7 +49,10 @@ class ConsoleController
 
         $this->versionConfig = $this->configManager->get($this->configName);
 
-        $this->output = new ConsoleOutput();
+        $this->output = new ConsoleOutput(
+            $this->versionConfig->getLogger(),
+            $this->getOutputMode(),
+        );
 
         $this->versionManager = new VersionManager(
             $this->versionConfig,
@@ -522,6 +526,17 @@ class ConsoleController
         } else {
             return $this->argoptions[$name] ?? $default;
         }
+    }
+
+    private function getOutputMode(): OutputMode
+    {
+        if ($this->getArg('--silent')) {
+            return OutputMode::Silent;
+        }
+        if ($this->getArg('--quiet')) {
+            return OutputMode::Quiet;
+        }
+        return OutputMode::Normal;
     }
 
     private function disableAuthHandlersIfNeed(): void

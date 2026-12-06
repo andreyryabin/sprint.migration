@@ -54,7 +54,7 @@ class Version20150520000001 extends Version
             'CODE' => 'LINK',
         ]);
 
-        $this->outSuccess('Инфоблок создан');
+        $this->outNotice('Инфоблок создан');
 
     }
 
@@ -68,9 +68,9 @@ class Version20150520000001 extends Version
         $ok = $helper->Iblock()->deleteIblockIfExists('content_news');
 
         if ($ok) {
-            $this->outSuccess('Инфоблок удален');
+            $this->outNotice('Инфоблок удален');
         } else {
-            $this->outError('Ошибка удаления инфоблока');
+            $this->outWarning('Ошибка удаления инфоблока');
         }
     }
 

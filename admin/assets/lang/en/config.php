@@ -36,3 +36,7 @@ $MESS["{$prefix}TOGGLE_OLDER"] = "Not supported";
 $MESS["{$prefix}TOGGLE_EXCHANGE"] = "With exchange";
 $MESS["{$prefix}BUILDER_NEXT"] = "Next";
 $MESS["{$prefix}BUILDER_RESET"] = "Reset";
+$MESS["{$prefix}OUTPUT_MODE"] = "Output mode";
+$MESS["{$prefix}OUTPUT_NORMAL"] = "Normal";
+$MESS["{$prefix}OUTPUT_QUIET"] = "Quiet";
+$MESS["{$prefix}OUTPUT_SILENT"] = "Silent";

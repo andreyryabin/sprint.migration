@@ -227,19 +227,23 @@ td.sp-migration_table_buttons {
 
 /* Список внутри описания */
 
-.sp-search {
+.sp-flex-between {
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
 
-.sp-search_filter {
+.sp-filter {
     display: flex;
     align-items: center;
 }
 
-.sp-search_filter > div {
-    margin-right: 2px;
+.sp-filter > div {
+    margin: 0 2px 0 0;
+}
+
+.sp-filter input[type="button"] {
+    margin: 0 2px 0 0;
 }
 
 .sp-item-installed,
@@ -373,7 +377,7 @@ a.sp-item-unknown:visited {
 }
 
 .sp-wait {
-    display: inline-block;
+    /*display: inline-block;*/
     background: url("/bitrix/js/main/core/images/wait.gif") 10px center no-repeat scroll rgb(252, 247, 209);
     border: 1px solid rgb(225, 181, 45);
     color: black;
@@ -398,8 +402,7 @@ a.sp-item-unknown:visited {
 }
 
 .sp-migration_buttons .sp-progress,
-.sp-builder_buttons .sp-progress
-{
+.sp-builder_buttons .sp-progress {
     margin: 2px;
 }
 

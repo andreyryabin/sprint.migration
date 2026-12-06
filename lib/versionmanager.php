@@ -197,7 +197,7 @@ class VersionManager
         ob_start();
         try {
             if (empty($params['~start'])) {
-                $this->output->outInfo('%s (%s) start', $entity->getVersionName(), $action);
+                $this->output->outResult('%s (%s) start', $entity->getVersionName(), $action);
                 $params['~start'] = 'ok';
             }
 
@@ -246,7 +246,7 @@ class VersionManager
         }
 
         if ($buffer = ob_get_clean()) {
-            $this->output->out($buffer);
+            $this->output->outDebug($buffer);
         }
 
         if ($result->getException()) {
@@ -254,7 +254,7 @@ class VersionManager
         }
 
         if (!$result->needRestart()) {
-            $this->output->outInfo('%s (%s) finish', $entity->getVersionName(), $action);
+            $this->output->outResult('%s (%s) finish', $entity->getVersionName(), $action);
         }
 
         return $result;
@@ -333,7 +333,7 @@ class VersionManager
         }
 
         if ($success === 0) {
-            $this->output->outWarning(Locale::getMessage('DELETE_ERROR', ['#VERSION#' => $versionName]));
+            $this->output->outError(Locale::getMessage('DELETE_ERROR', ['#VERSION#' => $versionName]));
         }
 
         return ($success > 0);
@@ -395,7 +395,7 @@ class VersionManager
         }
 
         if ($success === 0) {
-            $this->output->outWarning(Locale::getMessage('MOVE_EROR', ['#VERSION#' => $versionName]));
+            $this->output->outError(Locale::getMessage('MOVE_EROR', ['#VERSION#' => $versionName]));
         }
 
         return ($success > 0);
@@ -434,7 +434,7 @@ class VersionManager
         if ($success) {
             $this->output->outInfo(Locale::getMessage("MARK_OK_$status", ['#VERSION#' => $versionName]));
         } else {
-            $this->output->outWarning(Locale::getMessage('MARK_ERROR', ['#VERSION#' => $versionName]));
+            $this->output->outError(Locale::getMessage('MARK_ERROR', ['#VERSION#' => $versionName]));
         }
 
         return $success;
@@ -459,7 +459,7 @@ class VersionManager
         if ($success) {
             $this->output->outInfo(Locale::getMessage('SETTAG_OK', ['#VERSION#' => $versionName]));
         } else {
-            $this->output->outWarning(Locale::getMessage('SETTAG_ERROR', ['#VERSION#' => $versionName]));
+            $this->output->outError(Locale::getMessage('SETTAG_ERROR', ['#VERSION#' => $versionName]));
         }
         return $success;
     }

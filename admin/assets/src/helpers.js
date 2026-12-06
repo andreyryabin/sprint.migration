@@ -7,6 +7,8 @@ const MessageColors = {
     '[unknown]': '<span class="sp-blue">',
     '[installed]': '<span class="sp-green">',
 
+    '[debug]': '',
+    '[result]': '<span class="sp-blue">',
     '[info]': '<span class="sp-blue">',
     '[warning]': '<span class="sp-red">',
     '[notice]': '<span class="sp-green">',
@@ -37,6 +39,8 @@ const MessageTypes = {
     'installed': 'sp-green',
     'unknown': 'sp-blue',
 
+    'debug': '',
+    'result': 'sp-blue',
     'info': 'sp-blue',
     'error': 'sp-red',
     'warning': 'sp-red',

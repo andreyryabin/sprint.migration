@@ -14,6 +14,7 @@ use Sprint\Migration\Enum\VersionEnum;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Module;
+use Sprint\Migration\Output\OutputMode;
 use Sprint\Migration\Output\RestOutput;
 use Sprint\Migration\VersionConfig;
 use Sprint\Migration\VersionManager;
@@ -49,6 +50,7 @@ class VersionController extends Controller
 
         $this->output = new RestOutput(
             $this->versionConfig->getLogger(),
+            OutputMode::fromValue($this->getRequest()->get('outputMode'))
         );
 
         $this->versionManager = new VersionManager(

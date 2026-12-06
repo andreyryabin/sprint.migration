@@ -30,6 +30,10 @@ export const MigrationBuilders = {
             type: String,
             default: ''
         },
+        outputMode: {
+            type: String,
+            default: ''
+        },
         lang: {
             type: String,
             default: ''
@@ -45,20 +49,20 @@ export const MigrationBuilders = {
             progress: [],
             builders: [],
             selected: {},
-            filter: {search: '', builder: ''},
+            storage: {search: '', builder: ''},
         };
     },
     created() {
-        this.createFilter();
+        this.loadStorage();
 
         this.refreshBuilders().then(() => {
-            this.selectBuilder(this.filter.builder);
+            this.selectBuilder(this.storage.builder);
         });
     },
 
     computed: {
         filtered() {
-            return optionsFilter(this.filter.search, this.builders, ['name', 'title', 'group', 'note']);
+            return optionsFilter(this.storage.search, this.builders, ['name', 'title', 'group', 'note']);
         },
 
         grouped() {
@@ -78,31 +82,31 @@ export const MigrationBuilders = {
         colorize,
         colorbind,
 
-        createFilter() {
+        loadStorage() {
             try {
                 let obj = JSON.parse(
-                    localStorage.getItem('sprint_migrations_builder_' + this.config)
+                    localStorage.getItem('sprint_migrations_builders_' + this.config)
                 ) ?? {};
-                this.filter.builder = obj.builder ?? '';
-                this.filter.search = obj.search ?? '';
+                this.storage.builder = obj.builder ?? '';
+                this.storage.search = obj.search ?? '';
             } catch {
 
             }
         },
 
-        saveFilter() {
-            localStorage.setItem('sprint_migrations_builder_' + this.config, JSON.stringify(this.filter));
+        saveStorage() {
+            localStorage.setItem('sprint_migrations_builders_' + this.config, JSON.stringify(this.storage));
         },
 
-        saveFilterAndRefresh() {
-            this.saveFilter();
+        saveStorageAndRefresh() {
+            this.saveStorage();
             this.refreshBuilders();
         },
 
         execAction(action, payload) {
             return Promise.resolve(ajax.runAction(
                 'sprint:migration.controller.BuilderController.' + action,
-                {data: payload, getParameters: {config: this.config, lang: this.lang}}
+                {data: payload, getParameters: {config: this.config, lang: this.lang, outputMode: this.outputMode}}
             )).then((response) => {
                 extractResponse(response, this.messages, this.progress);
                 return response.data;
@@ -177,8 +181,8 @@ export const MigrationBuilders = {
                 this.selected = JSON.parse(JSON.stringify(item));
                 this.messages = [];
                 this.progress = [];
-                this.filter.builder = name;
-                this.saveFilter();
+                this.storage.builder = name;
+                this.saveStorage();
             }
         },
     },
@@ -187,23 +191,23 @@ export const MigrationBuilders = {
         <div class="sp-table">
           <div class="sp-row">
             <div class="sp-col">
-              <div class="sp-search">
-                <div :class="{'sp-search_filter':true,'sp-disabled':working }">
+              <div class="sp-flex-between">
+                <div :class="{'sp-filter':true,'sp-disabled':working }">
                   <StringField
-                      v-model:value="filter.search"
+                      v-model:value="storage.search"
                       :placeholder="getMessage('SEARCH_BUILDER')"
-                      @press-enter="saveFilterAndRefresh"
+                      @press-enter="saveStorageAndRefresh"
                   />
                   <div>
                     <input
                         :value="getMessage('SEARCH_BUTTON')"
                         class="adm-btn"
                         type="button"
-                        @click="saveFilterAndRefresh"
+                        @click="saveStorageAndRefresh"
                     />
                   </div>
                 </div>
-                <div class="sp-search_summary">
+                <div class="sp-summary">
                   <span
                       v-if="loading"
                       class="sp-wait"

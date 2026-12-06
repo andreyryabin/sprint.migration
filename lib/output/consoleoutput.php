@@ -16,6 +16,8 @@ class ConsoleOutput extends AbstractOutput implements ConsoleInterface
         '[unknown]'   => "\x1b[0;34m",
         '[installed]' => "\x1b[0;32m",
 
+        '[debug]'   => "",
+        '[result]'  => "\x1b[0;34m",
         '[info]'    => "\x1b[0;34m",
         '[warning]' => "\x1b[0;31m",
         '[notice]'  => "\x1b[0;32m",

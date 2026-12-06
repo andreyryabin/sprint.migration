@@ -22,6 +22,10 @@ export const MigrationVersions = {
             type: String,
             default: ''
         },
+        outputMode: {
+            type: String,
+            default: ''
+        },
         otherConfigs: {
             type: Array,
             default: () => ([])
@@ -49,7 +53,7 @@ export const MigrationVersions = {
             versions: [],
             messages: [],
             progress: [],
-            filter: {search: '', view: 'actual'},
+            storage: {search: '', view: 'actual', outputMode: 'normal'},
             variants: {
                 actual: getMessage('TOGGLE_ACTUAL'),
                 all: getMessage('TOGGLE_LIST'),
@@ -60,12 +64,17 @@ export const MigrationVersions = {
                 exchange: getMessage('TOGGLE_EXCHANGE'),
                 modified: getMessage('TOGGLE_MODIFIED'),
                 older: getMessage('TOGGLE_OLDER'),
+            },
+            outputVariants: {
+                normal: getMessage('OUTPUT_NORMAL'),
+                quiet: getMessage('OUTPUT_QUIET'),
+                silent: getMessage('OUTPUT_SILENT'),
             }
         };
     },
 
     created() {
-        this.createFilter();
+        this.loadStorage();
 
         this.refreshVersions();
     },
@@ -114,24 +123,26 @@ export const MigrationVersions = {
         colorize,
         colorbind,
         getMessage,
-        createFilter() {
+
+        loadStorage() {
             try {
                 let obj = JSON.parse(
-                    localStorage.getItem('sprint_migration_filter_' + this.config)
+                    localStorage.getItem('sprint_migration_versions_' + this.config)
                 ) ?? {};
-                this.filter.search = obj.search ?? '';
-                this.filter.view = obj.view ?? 'actual';
+                this.storage.search = obj.search ?? '';
+                this.storage.view = obj.view ?? 'actual';
+                this.storage.outputMode = obj.outputMode ?? 'normal';
             } catch {
 
             }
         },
 
-        saveFilter() {
-            localStorage.setItem('sprint_migration_filter_' + this.config, JSON.stringify(this.filter));
+        saveStorage() {
+            localStorage.setItem('sprint_migration_versions_' + this.config, JSON.stringify(this.storage));
         },
 
-        saveFilterAndRefresh() {
-            this.saveFilter();
+        saveStorageAndRefresh() {
+            this.saveStorage();
             this.refreshVersions();
         },
 
@@ -139,7 +150,10 @@ export const MigrationVersions = {
             if (action !== 'execVersion') this.loading = true;
             return Promise.resolve(ajax.runAction(
                 'sprint:migration.controller.versioncontroller.' + action,
-                {data: payload, getParameters: {config: this.config, lang: this.lang}}
+                {
+                    data: payload,
+                    getParameters: {config: this.config, lang: this.lang, outputMode: this.storage.outputMode}
+                }
             )).then((response) => {
                 extractResponse(response, this.messages, this.progress);
                 return response.data;
@@ -152,8 +166,9 @@ export const MigrationVersions = {
         },
 
         refreshVersions() {
-            this.execAction('refreshVersions', {filter: this.filter}
-            ).then((data) => {
+            this.execAction('refreshVersions', {
+                filter: {search: this.storage.search, view: this.storage.view}
+            }).then((data) => {
                 this.versions = data.versions || [];
             }).catch(() => {
             });
@@ -476,30 +491,38 @@ export const MigrationVersions = {
     template: `
       <div>
         <div class="sp-table">
-          <div class="sp-row">
+          <div class="sp-row2">
             <div class="sp-col">
-              <div class="sp-search">
-                <div :class="{'sp-search_filter':true,'sp-disabled':working }">
-                  <StringField
-                      v-model:value="filter.search"
-                      :placeholder="getMessage('SEARCH_VERSION')"
-                      @press-enter="saveFilterAndRefresh"
+              <div :class="{'sp-filter':true,'sp-disabled':working }">
+                <StringField
+                    v-model:value="storage.search"
+                    :placeholder="getMessage('SEARCH_VERSION')"
+                    @press-enter="saveStorageAndRefresh"
+                />
+                <SelectField
+                    v-model:value="storage.view"
+                    :options="variants"
+                    @update:value="saveStorageAndRefresh"
+                />
+                <div>
+                  <input
+                      :value="getMessage('SEARCH_BUTTON')"
+                      class="adm-btn"
+                      type="button"
+                      @click="saveStorageAndRefresh"
                   />
-                  <SelectField
-                      v-model:value="filter.view"
-                      :options="variants"
-                      @update:value="saveFilterAndRefresh"
-                  />
-                  <div>
-                    <input
-                        :value="getMessage('SEARCH_BUTTON')"
-                        class="adm-btn"
-                        type="button"
-                        @click="saveFilterAndRefresh"
-                    />
-                  </div>
                 </div>
-                <div class="sp-search_summary">
+              </div>
+            </div>
+            <div class="sp-col">
+              <div class="sp-flex-between">
+                <SelectField
+                    v-model:value="storage.outputMode"
+                    :options="outputVariants"
+                    :title="getMessage('OUTPUT_MODE')"
+                    @update:value="saveStorage"
+                />
+                <div class="sp-summary">
                   <span
                       v-if="loading"
                       class="sp-wait"
