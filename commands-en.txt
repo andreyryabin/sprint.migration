@@ -1,4 +1,8 @@
 All console commands:
+  --config=[name]               Switch config
+  --quiet                       Show important messages
+  --silent                      Show only errors
+
   builders,bs                   Show builders
 
   make [builder]                Start builder
@@ -52,6 +56,4 @@ All console commands:
     --unknown                   Delete all unknown migrations
 
   config                        Show config
-    --config=[name]             Switch config
-
   help                          Help
