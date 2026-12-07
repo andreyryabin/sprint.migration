@@ -2,16 +2,10 @@
 
 namespace Sprint\Migration\Output;
 
-
 enum OutputMode: string
 {
-    /** Обычный режим: пишем всё. */
     case Normal = 'normal';
-
-    /** Тихий: только итог по миграции + warning/error. */
     case Quiet = 'quiet';
-
-    /** Полная тишина: только error. */
     case Silent = 'silent';
 
     public function allows(string $type): bool

@@ -96,6 +96,12 @@ class VersionConfig
             $values['show_admin_interface'] = true;
         }
 
+        if (isset($values['readonly'])) {
+            $values['readonly'] = (bool) $values['readonly'];
+        } else {
+            $values['readonly'] = false;
+        }
+
         if (isset($values['console_auth_events_disable'])) {
             $values['console_auth_events_disable'] = (bool) $values['console_auth_events_disable'];
         } else {
@@ -274,33 +280,6 @@ class VersionConfig
         }
     }
 
-    public function isVersionStatus(string $status): bool
-    {
-        try {
-            $this->checkVersionStatus($status);
-            return true;
-        } catch (MigrationException) {
-            return false;
-        }
-    }
-
-    /**
-     * @throws MigrationException
-     */
-    public function checkVersionStatus(string $status): void
-    {
-        $all = [
-            VersionEnum::STATUS_NEW,
-            VersionEnum::STATUS_INSTALLED,
-            VersionEnum::STATUS_UNKNOWN,
-        ];
-
-        if (!in_array($status, $all)) {
-            throw new MigrationException('Invalid version status');
-        }
-    }
-
-
     /**
      * Имя версии долджно быть валидным названием php-класса
      * первый символ: буква или подчёркивание,
@@ -378,6 +357,11 @@ class VersionConfig
     public function showAdminInterface(): bool
     {
         return $this->getVal('show_admin_interface', true);
+    }
+
+    public function isReadonly(): bool
+    {
+        return $this->getVal('readonly', false);
     }
 
 }

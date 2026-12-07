@@ -22,9 +22,13 @@ export const MigrationVersions = {
             type: String,
             default: ''
         },
-        outputMode: {
+        output: {
             type: String,
             default: ''
+        },
+        readonly: {
+            type: Boolean,
+            default: false
         },
         otherConfigs: {
             type: Array,
@@ -53,7 +57,7 @@ export const MigrationVersions = {
             versions: [],
             messages: [],
             progress: [],
-            storage: {search: '', view: 'actual', outputMode: 'normal'},
+            storage: {search: '', view: 'actual', output: 'normal'},
             variants: {
                 actual: getMessage('TOGGLE_ACTUAL'),
                 all: getMessage('TOGGLE_LIST'),
@@ -131,7 +135,7 @@ export const MigrationVersions = {
                 ) ?? {};
                 this.storage.search = obj.search ?? '';
                 this.storage.view = obj.view ?? 'actual';
-                this.storage.outputMode = obj.outputMode ?? 'normal';
+                this.storage.output = obj.output ?? this.output;
             } catch {
 
             }
@@ -152,7 +156,7 @@ export const MigrationVersions = {
                 'sprint:migration.controller.versioncontroller.' + action,
                 {
                     data: payload,
-                    getParameters: {config: this.config, lang: this.lang, outputMode: this.storage.outputMode}
+                    getParameters: {config: this.config, lang: this.lang, output: this.storage.output}
                 }
             )).then((response) => {
                 extractResponse(response, this.messages, this.progress);
@@ -422,7 +426,7 @@ export const MigrationVersions = {
         makeVersionMenu(e, item) {
             let menu = [];
 
-            if (item.status === STATUS_NEW) {
+            if (!this.readonly && item.status === STATUS_NEW) {
                 menu.push({
                     TEXT: getMessage('VERSION_UP'),
                     ONCLICK: () => this.upVersion(item.version),
@@ -434,7 +438,7 @@ export const MigrationVersions = {
                 });
             }
 
-            if (item.status === STATUS_INSTALLED) {
+            if (!this.readonly && item.status === STATUS_INSTALLED) {
                 menu.push({
                     TEXT: getMessage('VERSION_DOWN'),
                     ONCLICK: () => this.downVersion(item.version),
@@ -450,7 +454,7 @@ export const MigrationVersions = {
                 });
             }
 
-            if (item.status === STATUS_UNKNOWN) {
+            if (!this.readonly && item.status === STATUS_UNKNOWN) {
                 menu.push({
                     TEXT: getMessage('SET_TAG'),
                     ONCLICK: () => this.setVersionTag(item.version, item.tag),
@@ -468,7 +472,7 @@ export const MigrationVersions = {
                 });
             }
 
-            if (this.otherConfigs.length > 0) {
+            if (!this.readonly && this.otherConfigs.length > 0) {
                 menu.push({
                     TEXT: getMessage('MOVE_TO'),
                     MENU: this.otherConfigs.map((otherConfig) => ({
@@ -478,13 +482,17 @@ export const MigrationVersions = {
                 });
             }
 
-            menu.push({SEPARATOR: 'Y'});
-            menu.push({
-                TEXT: getMessage('DELETE'),
-                ONCLICK: () => this.deleteVersion(item.version),
-            });
+            if (!this.readonly) {
+                menu.push({SEPARATOR: 'Y'});
+                menu.push({
+                    TEXT: getMessage('DELETE'),
+                    ONCLICK: () => this.deleteVersion(item.version),
+                });
+            }
 
-            showContextMenu(e.target, menu);
+            if (menu.length > 0) {
+                showContextMenu(e.target, menu);
+            }
         },
 
     },
@@ -517,7 +525,7 @@ export const MigrationVersions = {
             <div class="sp-col">
               <div class="sp-flex-between">
                 <SelectField
-                    v-model:value="storage.outputMode"
+                    v-model:value="storage.output"
                     :options="outputVariants"
                     :title="getMessage('OUTPUT_MODE')"
                     @update:value="saveStorage"
@@ -578,7 +586,7 @@ export const MigrationVersions = {
             </div>
           </div>
         </div>
-        <div class="sp-table">
+        <div v-if="!readonly" class="sp-table">
           <div class="sp-row2">
             <div class="sp-col">
               <input

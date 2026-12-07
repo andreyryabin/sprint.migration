@@ -1,4 +1,5 @@
 <?php
+
 $prefix = "SPRINT_MIGRATION_";
 
 $MESS["{$prefix}DEVELOPER_NAME"] = "Developer: [label:yellow]#VALUE#[/]";
@@ -31,6 +32,7 @@ $MESS["{$prefix}CONFIRM_CREATE_NO"] = "No, reset form";
 $MESS["{$prefix}CREATED_SUCCESS"] = "Migration #VERSION# created";
 $MESS["{$prefix}SEARCH"] = "Search";
 $MESS["{$prefix}ADMIN_INTERFACE_HIDDEN"] = "Admin interface hidden";
+$MESS["{$prefix}SERVICE_READONLY"] = "Migration service readonly";
 $MESS["{$prefix}CONFIG_LIST"] = "Configuration list:";
 $MESS["{$prefix}COMMAND_RUN"] = "Command execution:";
 $MESS["{$prefix}COMMAND_HELP"] = "Help";
@@ -110,6 +112,7 @@ $MESS["{$prefix}CONFIG_migration_table"] = "Table in the database with migration
 $MESS["{$prefix}CONFIG_version_prefix"] = "Version file name (without timestamp)";
 $MESS["{$prefix}CONFIG_version_builders"] = "Builders";
 $MESS["{$prefix}CONFIG_show_admin_interface"] = "Show admin interface";
+$MESS["{$prefix}CONFIG_readonly"] = "Readonly (only view migrations)";
 $MESS["{$prefix}CONFIG_console_user"] = "User who run migrations from console";
 $MESS["{$prefix}CONFIG_console_auth_events_disable"] = "Disable auth events in console";
 $MESS["{$prefix}CONFIG_config_file"] = "Config file";
@@ -153,7 +156,7 @@ $MESS["{$prefix}BUILDER_SelectSome"] = "Some";
 
 $MESS["{$prefix}BUILDER_IblockExport1"] = "Migration for information block";
 $MESS["{$prefix}BUILDER_IblockExport2"] = implode(PHP_EOL, [
-    "Set iblock codes and property codes to see them in the list"
+    "Set iblock codes and property codes to see them in the list",
 ]);
 $MESS["{$prefix}BUILDER_IblockExport_IblockId"] = "Information block";
 $MESS["{$prefix}BUILDER_IblockExport_Properties"] = "Properties";
@@ -203,9 +206,9 @@ $MESS["{$prefix}BUILDER_IblockPropertyDelete_Properties"] = "Properties";
 $MESS["{$prefix}BUILDER_IblockPropertyDelete_Codes"] = "Property codes to delete";
 
 $MESS["{$prefix}BUILDER_HlblockElementsExport1"] = "Export highload block elements";
-$MESS["{$prefix}BUILDER_HlblockElementsExport2"] = implode(PHP_EOL,[
+$MESS["{$prefix}BUILDER_HlblockElementsExport2"] = implode(PHP_EOL, [
     "Export highload block elements",
-    "Export images, files and lists"
+    "Export images, files and lists",
 ]);
 $MESS["{$prefix}BUILDER_HlblockElementsExport_HlblockId"] = "Highload block";
 $MESS["{$prefix}BUILDER_HlblockElementsExport_Filter"] = "Elements";
@@ -288,10 +291,10 @@ $MESS["{$prefix}BUILDER_Cleaner_error"] = "Error deleting configuration";
 $MESS["{$prefix}BUILDER_Cleaner_success"] = "Configuration deleted";
 
 $MESS["{$prefix}BUILDER_MedialibElements1"] = "Export media library images";
-$MESS["{$prefix}BUILDER_MedialibElements2"] = implode(PHP_EOL,[
+$MESS["{$prefix}BUILDER_MedialibElements2"] = implode(PHP_EOL, [
     "Moves images into a collection",
     "Creates a collection if none existed",
-    "Updates images and collections with the same name"
+    "Updates images and collections with the same name",
 ]);
 $MESS["{$prefix}BUILDER_MedialibElements_CollectionId"] = "Collections";
 
@@ -350,9 +353,9 @@ $MESS["{$prefix}ERR_CANT_DELETE_IBLOCK"] = "Error deleting information block \"#
 $MESS["{$prefix}ERR_CANT_DELETE_IBLOCK_TYPE"] = "Error deleting information block type \"#NAME#\"";
 $MESS["{$prefix}ERR_IB_FORM_OPTIONS_NOT_FOUND"] = "Information block form options not found";
 $MESS["{$prefix}ERR_EXCHANGE_FILE_NOT_FOUND"] = "Exchange file not found: #FILE#";
-$MESS["{$prefix}ERR_EXCHANGE_VERSION"] = implode(PHP_EOL,[
+$MESS["{$prefix}ERR_EXCHANGE_VERSION"] = implode(PHP_EOL, [
     "Exchange file \"#NAME#\" not supported in this version of module.",
-    "Please recreate it"
+    "Please recreate it",
 ]);
 
 $MESS["{$prefix}ERR_IB_SECTION_ID_NOT_FOUND"] = "Section \"#SECTION_ID#\" in iblock \"#IBLOCK_ID#\" not found";

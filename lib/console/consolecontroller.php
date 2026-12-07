@@ -86,6 +86,12 @@ class ConsoleController
             return;
         }
 
+        $allowed = ['commandInfo', 'commandConfig', 'commandHelp', 'commandLs', 'commandBs'];
+        if ($this->versionConfig->isReadonly() && !in_array($this->command, $allowed)) {
+            throw new ConsoleException(Locale::getMessage("SERVICE_READONLY"));
+        }
+
+
         if (method_exists($this, $this->command)) {
             call_user_func([$this, $this->command]);
             return;

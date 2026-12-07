@@ -19,6 +19,14 @@ export const MigrationApp = {
             type: Array,
             default: () => ([])
         },
+        output: {
+            type: String,
+            default: ''
+        },
+        readonly: {
+            type: Boolean,
+            default: false
+        },
         webdir: {
             type: String,
             default: ''
@@ -35,7 +43,6 @@ export const MigrationApp = {
     data() {
         return {
             activeTab: 'versions',
-            outputMode: '',
         }
     },
     methods: {
@@ -59,7 +66,8 @@ export const MigrationApp = {
           <MigrationVersions
               ref="versions"
               :config="config"
-              :outputMode="outputMode"
+              :output="output"
+              :readonly="readonly"
               :otherConfigs="otherConfigs"
               :webdir="webdir"
               :lang="lang"
@@ -70,7 +78,8 @@ export const MigrationApp = {
           <MigrationBuilders
               ref="builders"
               :config="config"
-              :outputMode="outputMode"
+              :output="output"
+              :readonly="readonly"
               :lang="lang"
           />
         </template>

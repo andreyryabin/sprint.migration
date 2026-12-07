@@ -30,9 +30,13 @@ export const MigrationBuilders = {
             type: String,
             default: ''
         },
-        outputMode: {
+        output: {
             type: String,
             default: ''
+        },
+        readonly: {
+            type: Boolean,
+            default: false
         },
         lang: {
             type: String,
@@ -106,7 +110,7 @@ export const MigrationBuilders = {
         execAction(action, payload) {
             return Promise.resolve(ajax.runAction(
                 'sprint:migration.controller.BuilderController.' + action,
-                {data: payload, getParameters: {config: this.config, lang: this.lang, outputMode: this.outputMode}}
+                {data: payload, getParameters: {config: this.config, lang: this.lang, output: this.output}}
             )).then((response) => {
                 extractResponse(response, this.messages, this.progress);
                 return response.data;
@@ -259,7 +263,7 @@ export const MigrationBuilders = {
                   <div
                       v-for="field in selected.fields"
                       :key="selected.name +':'+ field.code"
-                      :class="{'sp-disabled':working }"
+                      :class="{'sp-disabled':working || this.readonly}"
                   >
                     <div
                         v-if="field.title"
@@ -278,7 +282,7 @@ export const MigrationBuilders = {
                     />
                   </div>
                   <div
-                      v-if="selected.enabled"
+                      v-if="selected.enabled && !this.readonly"
                       class="sp-builder_buttons"
                   >
                     <input

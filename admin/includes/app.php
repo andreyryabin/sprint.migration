@@ -2,6 +2,7 @@
 
 use Bitrix\Main\Web\Json;
 use Sprint\Migration\ConfigManager;
+use Sprint\Migration\Output\OutputMode;
 use Sprint\Migration\VersionConfig;
 
 CJSCore::Init(['sprint_migration']);
@@ -19,10 +20,13 @@ foreach (ConfigManager::getInstance()->getList() as $configItem) {
 
 $props = Json::encode([
         'config'       => $versionConfig->getName(),
+        'readonly'     => $versionConfig->isReadonly(),
+        'output'       => OutputMode::Normal->value,
         'webdir'       => $versionConfig->getWebDir(),
         'lang'         => LANGUAGE_ID,
         'site'         => SITE_ID,
         'otherConfigs' => $otherConfigs,
+
 ]);
 
 

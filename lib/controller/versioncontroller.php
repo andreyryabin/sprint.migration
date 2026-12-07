@@ -50,7 +50,7 @@ class VersionController extends Controller
 
         $this->output = new RestOutput(
             $this->versionConfig->getLogger(),
-            OutputMode::fromValue($this->getRequest()->get('outputMode'))
+            OutputMode::fromValue($this->getRequest()->get('output'))
         );
 
         $this->versionManager = new VersionManager(
@@ -189,12 +189,18 @@ class VersionController extends Controller
     protected function processBeforeAction(Action $action): bool
     {
         if (CMain::GetUserRight(Module::ID) !== 'W') {
-            $this->addError(new Error('ACCESS_DENIED'));
+            $this->addError(new Error(Locale::getMessage("ACCESS_DENIED")));
             return false;
         }
 
         if (!$this->versionConfig->showAdminInterface()) {
-            $this->addError(new Error('INTERFACE_DISABLED'));
+            $this->addError(new Error(Locale::getMessage("ADMIN_INTERFACE_HIDDEN")));
+            return false;
+        }
+
+        $allowed = ['refreshVersions'];
+        if ($this->versionConfig->isReadonly() && !in_array($action->getName(), $allowed)) {
+            $this->addError(new Error(Locale::getMessage("SERVICE_READONLY")));
             return false;
         }
 
