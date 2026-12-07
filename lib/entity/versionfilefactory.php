@@ -11,9 +11,9 @@ use Sprint\Migration\Version;
 use Sprint\Migration\VersionConfig;
 use Throwable;
 
-class VersionFileFactory
+readonly class VersionFileFactory
 {
-    public function __construct(private readonly VersionConfig $versionConfig) {}
+    public function __construct(private VersionConfig $versionConfig) {}
 
     public function tryCreate(string $versionName): ?VersionFile
     {

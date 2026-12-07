@@ -2,19 +2,19 @@
 
 namespace Sprint\Migration\Entity;
 
-final class VersionFile
+final readonly class VersionFile
 {
 
     public function __construct(
-        private readonly string $versionName,
-        private readonly string $versionTimestamp,
-        private readonly string $location,
-        private readonly string $versionClass,
-        private readonly string $description,
-        private readonly string $olderVersion,
-        private readonly string $contentHash,
-        private readonly string $createdAt,
-        private readonly string $createdBy,
+        private string $versionName,
+        private string $versionTimestamp,
+        private string $location,
+        private string $versionClass,
+        private string $description,
+        private string $olderVersion,
+        private string $contentHash,
+        private string $createdAt,
+        private string $createdBy,
     ) {}
 
     public function getCreatedAt(): string

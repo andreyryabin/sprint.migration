@@ -2,15 +2,15 @@
 
 namespace Sprint\Migration\Entity;
 
-final class VersionRecord
+final readonly class VersionRecord
 {
     public function __construct(
-        private readonly string $versionName,
-        private readonly string $versionTimestamp,
-        private readonly string $releaseTag,
-        private readonly string $createdAt,
-        private readonly string $createdBy,
-        private readonly string $recordHash,
+        private string $versionName,
+        private string $versionTimestamp,
+        private string $releaseTag,
+        private string $createdAt,
+        private string $createdBy,
+        private string $recordHash,
     ) {}
 
     public function getReleaseTag(): string

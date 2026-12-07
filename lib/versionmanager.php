@@ -86,8 +86,7 @@ class VersionManager
      */
     public function getVersions(array $filter = []): array
     {
-        $actualTs = $this->versionConfig->getActualTimestamp();
-        $filterObj = VersionFilter::fromArray($filter, $actualTs);
+        $filterObj = VersionFilter::fromArray($filter);
 
         $merge = [];
 

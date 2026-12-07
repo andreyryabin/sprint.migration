@@ -2,11 +2,11 @@
 
 namespace Sprint\Migration\Entity;
 
-final class VersionExchange
+final readonly class VersionExchange
 {
     public function __construct(
-        private readonly string $directoryPath,
-        private readonly bool $directoryExists,
+        private string $directoryPath,
+        private bool $directoryExists,
     ) {}
 
     public function getDir(): string

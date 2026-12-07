@@ -5,21 +5,20 @@ namespace Sprint\Migration\Filters;
 use Sprint\Migration\Entity\VersionEntity;
 use Sprint\Migration\Enum\VersionEnum;
 
-class VersionFilter
+readonly class VersionFilter
 {
     public function __construct(
-        private readonly string $status = '',
-        private readonly string $tag = '',
-        private readonly string $search = '',
-        private readonly bool $modified = false,
-        private readonly bool $older = false,
-        private readonly bool $exchange = false,
-        private readonly bool $actual = false,
-        private readonly string $actualTs = '',
-        private readonly bool $sortDesc = false,
+        private string $status = '',
+        private string $tag = '',
+        private string $search = '',
+        private bool $modified = false,
+        private bool $older = false,
+        private bool $exchange = false,
+        private bool $actual = false,
+        private bool $sortDesc = false,
     ) {}
 
-    public static function fromArray(array $filter, string $actualTs): self
+    public static function fromArray(array $filter): self
     {
         $view = $filter['view'] ?? '';
         $sort = $filter['sort'] ?? '';
@@ -46,7 +45,6 @@ class VersionFilter
             older: (bool) ($filter['older'] ?? false),
             exchange: (bool) ($filter['exchange'] ?? false),
             actual: (bool) ($filter['actual'] ?? false),
-            actualTs: $actualTs,
             sortDesc: ($sort === VersionEnum::SORT_DESC),
         );
     }
@@ -82,9 +80,7 @@ class VersionFilter
 
     private function matchesActual(VersionEntity $v): bool
     {
-        return !($this->actual && $this->actualTs)
-            || $v->hasStatus(VersionEnum::STATUS_NEW)
-            || ($v->getVersionTimestamp() >= $this->actualTs);
+        return !$this->actual || $v->isActual();
     }
 
     private function matchesModified(VersionEntity $v): bool

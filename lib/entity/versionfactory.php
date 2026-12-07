@@ -5,14 +5,14 @@ namespace Sprint\Migration\Entity;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\VersionConfig;
 
-class VersionFactory
+readonly class VersionFactory
 {
-    private readonly VersionFileFactory $fileFactory;
-    private readonly VersionRecordFactory $recordFactory;
-    private readonly VersionExchangeFactory $exchangeFactory;
+    private VersionFileFactory $fileFactory;
+    private VersionRecordFactory $recordFactory;
+    private VersionExchangeFactory $exchangeFactory;
 
     public function __construct(
-        private readonly VersionConfig $versionConfig,
+        private VersionConfig $versionConfig,
     ) {
         $this->fileFactory = new VersionFileFactory($this->versionConfig);
         $this->recordFactory = new VersionRecordFactory($this->versionConfig);

@@ -7,22 +7,22 @@ use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\Locale;
 use Sprint\Migration\Version;
 
-class VersionEntity
+readonly class VersionEntity
 {
 
     /**
      * @throws MigrationException
      */
     public function __construct(
-        private readonly ?VersionFile $file = null,
-        private readonly ?VersionRecord $record = null,
-        private readonly ?VersionExchange $exchange = null,
+        private ?VersionFile $file = null,
+        private ?VersionRecord $record = null,
+        private ?VersionExchange $exchange = null,
     ) {
         if ($file === null && $record === null) {
             throw new MigrationException('Version not exists');
         }
 
-        if ($file && $record ) {
+        if ($file && $record) {
             if ($file->getVersionName() !== $record->getVersionName()) {
                 throw new MigrationException('Versions do not match');
             }
@@ -45,11 +45,6 @@ class VersionEntity
         return ($this->file) ? $this->file->getVersionName() : $this->record->getVersionName();
     }
 
-    public function getVersionTimestamp(): string
-    {
-        return ($this->file) ? $this->file->getVersionTimestamp() : $this->record->getVersionTimestamp();
-    }
-
     /**
      * @throws MigrationException
      */
@@ -60,6 +55,20 @@ class VersionEntity
             $this->getRecord()->getCreatedAt(),
             $this->getRecord()->getCreatedBy(),
         );
+    }
+
+    public function isActual(): bool
+    {
+        if ($this->hasStatus(VersionEnum::STATUS_NEW)) {
+            return true;
+        }
+
+        if ($this->record) {
+            $at = strtotime($this->record->getCreatedAt());
+            return ($at && $at > time() - 8 * 3600);
+        }
+
+        return false;
     }
 
     private function humanStatus(string $prefix, string $at, string $by): string

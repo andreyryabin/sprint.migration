@@ -5,9 +5,9 @@ namespace Sprint\Migration\Entity;
 use Sprint\Migration\Exceptions\MigrationException;
 use Sprint\Migration\VersionConfig;
 
-class VersionExchangeFactory
+readonly class VersionExchangeFactory
 {
-    public function __construct(private readonly VersionConfig $versionConfig) {}
+    public function __construct(private VersionConfig $versionConfig) {}
 
     public function tryCreate(string $versionName): ?VersionExchange
     {
