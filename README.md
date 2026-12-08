@@ -3,23 +3,15 @@
 * Маркетплейс: [http://marketplace.1c-bitrix.ru/solutions/sprint.migration/](http://marketplace.1c-bitrix.ru/solutions/sprint.migration/)
 * Composer: [https://packagist.org/packages/andreyryabin/sprint.migration](https://packagist.org/packages/andreyryabin/sprint.migration)
 * Документация: [https://github.com/andreyryabin/sprint.migration/wiki](https://github.com/andreyryabin/sprint.migration/wiki)
-* Материалы: [https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/](https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/)
-* Группа в телеграм: [https://t.me/sprint_migration_bitrix](https://t.me/sprint_migration_bitrix)
+* Группа в телеграме: [https://t.me/sprint_migration_bitrix](https://t.me/sprint_migration_bitrix)
 
-## Зачем это нужно?
-https://github.com/andreyryabin/sprint.migration/wiki/
+## Зачем это нужно? Большой разбор на BXmax!
+![bxmaxreview6](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bxmaxreview6.png)
+
+> https://bxmax.ru/blog/sprint-migration-6
 
 ## Как обновиться до 6.0
-https://github.com/andreyryabin/sprint.migration/wiki/Обновление-до-версии-6
-
-
-Особая благодарность
--------------------------
-Самой лучшей IDE на свете!\
-[![Phpstorm](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/phpstorm.png)](https://www.jetbrains.com/?from=sprint.migration)
-
-А также всем помощникам!\
-[https://github.com/andreyryabin/sprint.migration/blob/master/contributors.txt](https://github.com/andreyryabin/sprint.migration/blob/master/contributors.txt)
+> https://github.com/andreyryabin/sprint.migration/wiki/Обновление-до-версии-6
 
 
 Установка через composer
@@ -50,10 +42,19 @@ https://github.com/andreyryabin/sprint.migration/wiki/Обновление-до-
 ### Создание миграции в консоли
 ![bitrix-sprint-migration-5.png](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bitrix-sprint-migration-5.png)
 
+Особая благодарность
+-------------------------
+Лучшей IDE на свете!\
+[![Phpstorm](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/phpstorm2026.png)](https://www.jetbrains.com/?from=sprint.migration)
+
+А также всем помощникам!\
+[https://github.com/andreyryabin/sprint.migration/blob/master/contributors.txt](https://github.com/andreyryabin/sprint.migration/blob/master/contributors.txt)
+
 Полезные ссылки
 -------------------------
 * [Миграции шаблонов бизнес-процессов для Битрикс24. Вот что для этого нужно](https://habr.com/ru/companies/ibs/articles/788566/)
 * [Миграции конфигурации Битрикс24 CRM: как мы перестали делать это руками](https://habr.com/ru/articles/1036734/)
 * [Обновление Битрикса через миграции: как не словить инсульт, нажимая «Обновить»](https://habr.com/ru/companies/agima/articles/1037296/)
+* [Sprint.Migration 6: миграции для «1С-Битрикс» без ручной синхронизации базы данных](https://bxmax.ru/blog/sprint-migration-6)
 
 

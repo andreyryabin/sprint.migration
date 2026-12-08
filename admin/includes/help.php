@@ -17,11 +17,14 @@ $isSettinsPage = strpos($APPLICATION->GetCurPage(), 'settings.php');
                 <?= Locale::getBitrixVersionMessage() ?>
             </div>
             <div style="margin-bottom: 10px;">
-                <?php if ($isSettinsPage): ?>
+                <?php
+                if ($isSettinsPage): ?>
                     <a href="/bitrix/admin/sprint_migrations.php?config=<?= VersionEnum::CONFIG_DEFAULT ?>&lang=<?= LANGUAGE_ID ?>"><?= Locale::getMessage('GOTO_MIGRATION') ?></a>
-                <?php else: ?>
+                <?php
+                else: ?>
                     <a href="/bitrix/admin/settings.php?mid=<?= Module::ID ?>&mid_menu=1&lang=<?= LANGUAGE_ID ?>"><?= Locale::getMessage('GOTO_OPTIONS') ?></a>
-                <?php endif; ?>
+                <?php
+                endif; ?>
             </div>
         </div>
         <div class="sp-col">
@@ -40,11 +43,6 @@ $isSettinsPage = strpos($APPLICATION->GetCurPage(), 'settings.php');
                 <a href="https://github.com/andreyryabin/sprint.migration/wiki" target="_blank">https://github.com/andreyryabin/sprint.migration/wiki</a>
             </div>
             <div style="margin-bottom: 10px;">
-                <?= Locale::getMessage('LINK_ARTICLES') ?>
-                <br/>
-                <a href="https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/" target="_blank">https://dev.1c-bitrix.ru/community/webdev/user/39653/blog/</a>
-            </div>
-             <div style="margin-bottom: 10px;">
                 <?= Locale::getMessage('LINK_TELEGRAM') ?>
                 <br/>
                 <a href="https://t.me/sprint_migration_bitrix">https://t.me/sprint_migration_bitrix</a>
