@@ -795,7 +795,7 @@ class FormHelper extends Helper
         }
 
         throw new HelperException(
-            Locale::getMessage('ERR_CANT_DELETE_FORM', ['#NAME#' => $formSid]),
+            Locale::getMessage('ERR_DELETE_FORM', ['#NAME#' => $formSid]),
         );
     }
 }

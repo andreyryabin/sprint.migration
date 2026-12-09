@@ -1,11 +1,13 @@
 <?php
+
 if (!defined("B_PROLOG_INCLUDED") || B_PROLOG_INCLUDED !== true) {
     die();
 }
 
 return [
-    'css'       => removeDocRoot(__DIR__ . '/dist/index.bundle.css'),
-    'js'        => removeDocRoot(__DIR__ . '/dist/index.bundle.js'),
+    //скрипты инлайнятся в script.php
+    //'css'       => './dist/index.bundle.css',
+    //'js'        => './dist/index.bundle.js',
     'rel'       => [
         'main.polyfill.core',
         'ui.vue3',

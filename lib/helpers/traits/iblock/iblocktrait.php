@@ -217,7 +217,7 @@ trait IblockTrait
 
         throw new HelperException(
             Locale::getMessage(
-                'ERR_CANT_DELETE_IBLOCK',
+                'ERR_DELETE_IBLOCK',
                 [
                     '#NAME#' => $iblockId,
                 ],

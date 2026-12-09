@@ -593,7 +593,7 @@ class EventHelper extends Helper
 
         throw new HelperException(
             Locale::getMessage(
-                'ERR_CANT_DELETE_EVENT_TYPE',
+                'ERR_DELETE_EVENT_TYPE',
                 [
                     '#NAME#' => $fields['EVENT_NAME'] . ':' . $fields['LID'],
                 ],
@@ -634,7 +634,7 @@ class EventHelper extends Helper
 
         throw new HelperException(
             Locale::getMessage(
-                'ERR_CANT_DELETE_EVENT_MESSAGE',
+                'ERR_DELETE_EVENT_MESSAGE',
                 [
                     '#NAME#' => $fields['EVENT_NAME'] . ':' . $fields['SUBJECT'],
                 ],

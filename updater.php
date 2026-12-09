@@ -34,6 +34,7 @@ if ($updater && $updater instanceof CUpdater) {
         '/admin/includes/builder_group.php',
         '/admin/includes/interface.php',
         '/admin/includes/version.php',
+        '/admin/includes/app.php',
 
         '/admin/assets/script.js',
         '/admin/assets/style.css',
@@ -55,5 +56,5 @@ if ($updater && $updater instanceof CUpdater) {
     if (is_dir(__DIR__ . '/install/gadgets/')) {
         $updater->CopyFiles("install/gadgets/", "gadgets/");
     }
-    //v 6.0.0
+    //v 6.0.5
 }

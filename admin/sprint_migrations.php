@@ -32,9 +32,9 @@ try {
     if (!$versionConfig->showAdminInterface()) {
         throw new Exception(Locale::getMessage("ADMIN_INTERFACE_HIDDEN"));
     }
-
-    include __DIR__ . '/includes/app.php';
+    include __DIR__ . '/assets/script.php';
     include __DIR__ . '/includes/help.php';
+    include __DIR__ . '/assets/style.php';
 } catch (Throwable $exception) {
     include __DIR__ . '/includes/errors.php';
     include __DIR__ . '/includes/help.php';

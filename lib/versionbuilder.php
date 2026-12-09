@@ -105,7 +105,7 @@ abstract class VersionBuilder extends Builder
 
         if (!file_put_contents($fileName, $fileContent) || !is_file($fileName)) {
             throw new MigrationException(
-                Locale::getMessage('ERR_CANT_CREATE_FILE', ['#NAME#' => $fileName]),
+                Locale::getMessage('ERR_CREATE_FILE', ['#NAME#' => $fileName]),
             );
         }
 

@@ -91,13 +91,16 @@ class Module
 
         if (!is_dir($dir)) {
             throw new MigrationException(
-                Locale::getMessage('ERR_CANT_CREATE_DIRECTORY', ['#NAME#' => $dir]),
+                Locale::getMessage('ERR_CREATE_DIRECTORY', ['#NAME#' => $dir]),
             );
         }
 
         return $dir;
     }
 
+    /**
+     * @throws MigrationException
+     */
     public static function deletePath(string $dirOrFile): void
     {
         if ($dirOrFile && is_dir($dirOrFile)) {
@@ -107,9 +110,17 @@ class Module
                     self::deletePath("$dirOrFile/$file");
                 }
             }
-            rmdir($dirOrFile);
+            if (!rmdir($dirOrFile)){
+                throw new MigrationException(
+                    Locale::getMessage('ERR_DELETE_DIRECTORY', ['#NAME#' => $dirOrFile]),
+                );
+            }
         } elseif ($dirOrFile && file_exists($dirOrFile)) {
-            unlink($dirOrFile);
+            if (!unlink($dirOrFile)){
+                throw new MigrationException(
+                    Locale::getMessage('ERR_DELETE_FILE', ['#NAME#' => $dirOrFile]),
+                );
+            }
         }
     }
 
