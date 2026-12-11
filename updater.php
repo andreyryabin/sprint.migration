@@ -26,6 +26,7 @@ if ($updater && $updater instanceof CUpdater) {
         '/admin/steps',
         '/admin/fields',
         '/locale',
+        '/admin/assets/dist',
     ];
 
     $filesToRemove = [

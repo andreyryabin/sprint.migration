@@ -53,7 +53,9 @@
             box-sizing: border-box;
     /*min-height: 55px;*/
 }
-
+.sp-col-mb15 {
+    margin-bottom: 15px;
+}
 .sp-col-p0 {
     padding: 0;
 }
@@ -122,11 +124,6 @@
 
 .sp-builder_title.sp-active {
     background: #ccc;
-}
-
-.sp-separator {
-    display: block;
-    padding: 10px;
 }
 
 .sp-table {

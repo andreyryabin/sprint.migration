@@ -117,6 +117,7 @@ $MESS["{$prefix}CONFIG_console_user"] = "User who run migrations from console";
 $MESS["{$prefix}CONFIG_console_auth_events_disable"] = "Disable auth events in console";
 $MESS["{$prefix}CONFIG_config_file"] = "Config file";
 $MESS["{$prefix}CONFIG_title"] = "Config name";
+$MESS["{$prefix}CONFIG_sort"] = "Config sort in menu";
 $MESS["{$prefix}CONFIG_version_name_template"] = "Version name template";
 $MESS["{$prefix}CONFIG_version_timestamp_format"] = "Timestamp format for creating migration file";
 $MESS["{$prefix}CONFIG_version_timestamp_pattern"] = "Timestamp pattern for search migration files by timestamp format";

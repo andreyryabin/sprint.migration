@@ -117,6 +117,7 @@ $MESS["{$prefix}CONFIG_console_user"] = "Пользователь, от кото
 $MESS["{$prefix}CONFIG_console_auth_events_disable"] = "Отключить обработчики авторизации в консоли";
 $MESS["{$prefix}CONFIG_config_file"] = "Файл конфигурации";
 $MESS["{$prefix}CONFIG_title"] = "Название конфигурации";
+$MESS["{$prefix}CONFIG_sort"] = "Сортировка в меню";
 $MESS["{$prefix}CONFIG_version_name_template"] = "Шаблон названия миграции";
 $MESS["{$prefix}CONFIG_version_timestamp_format"] = "Формат даты для создания файла миграции";
 $MESS["{$prefix}CONFIG_version_timestamp_pattern"] = "Регулярное выражение для поиска миграций по формату даты";

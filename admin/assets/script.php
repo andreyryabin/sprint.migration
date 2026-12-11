@@ -2,6 +2,7 @@
 
 use Bitrix\Main\Web\Json;
 use Sprint\Migration\ConfigManager;
+use Sprint\Migration\Locale;
 use Sprint\Migration\Output\OutputMode;
 use Sprint\Migration\VersionConfig;
 
@@ -32,12 +33,16 @@ $props = Json::encode([
 
 
 ?>
-<div id="sprint_migration_app">...</div>
-<script type="text/javascript">
-    <?php include __DIR__ . '/dist/index.bundle.js' ?>
-</script>
-<script type="text/javascript">
-    BX.ready(() => {
-        BX.SprintMigration.createApp(BX('sprint_migration_app'), <?=$props?>);
-    })
-</script>
+    <div id="sprint_migration_app">...</div>
+    <script type="text/javascript">
+        <?php include __DIR__ . '/bundle/index.bundle.js' ?>
+    </script>
+    <script type="text/javascript">
+        BX.ready(() => {
+            BX.SprintMigration.createApp(BX('sprint_migration_app'), <?=$props?>);
+        })
+    </script>
+<?php
+if ($versionConfig->isReadonly()) {
+    echo '<div class="sp-col">' . Locale::getMessage('SERVICE_READONLY') . '</div>';
+}
