@@ -13,26 +13,6 @@
 ## Как обновиться до 6.0
 > https://github.com/andreyryabin/sprint.migration/wiki/Обновление-до-версии-6
 
-
-Установка через composer
--------------------------
-Пример вашего composer.json с установкой модуля в local/modules/
-```
-{
-  "extra": {
-    "installer-paths": {
-      "local/modules/{$name}/": ["type:bitrix-module"]
-    }
-  },
-  "require": {
-    "andreyryabin/sprint.migration": "dev-master"
-  },
-}
-
-```
-
-Скриншоты
--------------------------
 ### Админка миграций
 ![bitrix-sprint-migration-1.png](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bitrix-sprint-migration-1.png)
 
@@ -42,16 +22,11 @@
 ### Создание миграции в консоли
 ![bitrix-sprint-migration-5.png](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bitrix-sprint-migration-5.png)
 
-Особая благодарность
--------------------------
-Лучшей IDE на свете!\
-[![Phpstorm](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/phpstorm2026.png)](https://www.jetbrains.com/?from=sprint.migration)
+## Пишем код, работаем с AI, всё в одной IDE
+[![OpenIDE](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/openide-logo.png)](https://openide.ru)
+> https://openide.ru
 
-А также всем помощникам!\
-[https://github.com/andreyryabin/sprint.migration/blob/master/contributors.txt](https://github.com/andreyryabin/sprint.migration/blob/master/contributors.txt)
-
-Полезные ссылки
--------------------------
+## Полезные ссылки
 * [Миграции шаблонов бизнес-процессов для Битрикс24. Вот что для этого нужно](https://habr.com/ru/companies/ibs/articles/788566/)
 * [Миграции конфигурации Битрикс24 CRM: как мы перестали делать это руками](https://habr.com/ru/articles/1036734/)
 * [Обновление Битрикса через миграции: как не словить инсульт, нажимая «Обновить»](https://habr.com/ru/companies/agima/articles/1037296/)
