@@ -7,8 +7,7 @@
 * Группа в телеграме: [https://t.me/sprint_migration_bitrix](https://t.me/sprint_migration_bitrix)
 
 ## Зачем это нужно? Большой разбор на BXmax!
-![bxmaxreview6](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bxmaxreview6.png)
-
+[![bxmaxreview6](https://raw.githubusercontent.com/wiki/andreyryabin/sprint.migration/assets/bxmaxreview6.png)](https://bxmax.ru/blog/sprint-migration-6)
 > https://bxmax.ru/blog/sprint-migration-6
 
 ## Как обновиться до 6.0
